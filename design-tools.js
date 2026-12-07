@@ -142,6 +142,7 @@ function initUiDesigner() {
     document.querySelector("#ui-y").value = Math.round(item.y);
     document.querySelector("#ui-width").value = Math.round(item.width);
     document.querySelector("#ui-height").value = Math.round(item.height);
+    document.querySelector("#ui-rotation").value = item.rotation ?? 0;
     document.querySelector("#ui-color").value = item.color;
     document.querySelector("#ui-hex").value = item.color;
     document.querySelector("#ui-radius").value = String(item.radius ?? 8);
@@ -182,6 +183,7 @@ function initUiDesigner() {
       node.style.top = `${item.y}px`;
       node.style.width = `${item.width}px`;
       node.style.height = `${item.height}px`;
+      node.style.transform = `rotate(${item.rotation ?? 0}deg)`;
       node.style.opacity = String((item.opacity ?? 100) / 100);
       node.style.borderRadius = `${item.radius ?? 8}px`;
       if (item.type === "shape") node.style.backgroundColor = item.color;
@@ -200,19 +202,23 @@ function initUiDesigner() {
       if (item.type === "card") node.append(document.createTextNode(item.label));
       else node.textContent = item.label;
 
-      const handle = document.createElement("span");
-      handle.className = "resize-handle";
-      handle.setAttribute("aria-label", "Resize element");
-      node.append(handle);
+      ["nw", "ne", "se", "sw"].forEach((corner, index) => {
+        const handle = document.createElement("span");
+        handle.className = `resize-handle resize-${corner}`;
+        handle.dataset.corner = String(index);
+        handle.setAttribute("aria-label", `Resize from ${corner}`);
+        node.append(handle);
+      });
 
       node.addEventListener("pointerdown", (event) => {
         if (event.button !== 0) return;
         event.preventDefault();
         select(item.id);
-        const isResize = event.target === handle;
+        const handle = event.target.closest(".resize-handle");
         pointerAction = {
           id: item.id,
-          mode: isResize ? "resize" : "move",
+          mode: handle ? "resize" : "move",
+          corner: handle ? Number(handle.dataset.corner) : null,
           startX: event.clientX,
           startY: event.clientY,
           x: item.x,
@@ -224,16 +230,34 @@ function initUiDesigner() {
       });
       node.addEventListener("pointermove", (event) => {
         if (!pointerAction || pointerAction.id !== item.id || !(event.buttons & 1)) return;
-        const dx = (event.clientX - pointerAction.startX) / zoom;
-        const dy = (event.clientY - pointerAction.startY) / zoom;
+        const screenDx = (event.clientX - pointerAction.startX) / zoom;
+        const screenDy = (event.clientY - pointerAction.startY) / zoom;
+        const angle = (item.rotation ?? 0) * Math.PI / 180;
+        const dx = screenDx * Math.cos(angle) + screenDy * Math.sin(angle);
+        const dy = -screenDx * Math.sin(angle) + screenDy * Math.cos(angle);
         if (pointerAction.mode === "move") {
-          item.x = clamp(pointerAction.x + dx, 0, Math.max(0, canvas.clientWidth - item.width));
-          item.y = clamp(pointerAction.y + dy, 0, Math.max(0, canvas.clientHeight - item.height));
+          item.x = Math.round(clamp(pointerAction.x + screenDx, 0, Math.max(0, canvas.clientWidth - item.width)));
+          item.y = Math.round(clamp(pointerAction.y + screenDy, 0, Math.max(0, canvas.clientHeight - item.height)));
           node.style.left = `${item.x}px`;
           node.style.top = `${item.y}px`;
         } else {
-          item.width = clamp(pointerAction.width + dx, 28, Math.max(28, canvas.clientWidth - item.x));
-          item.height = clamp(pointerAction.height + dy, 24, Math.max(24, canvas.clientHeight - item.y));
+          const signs = [[-1, -1], [1, -1], [1, 1], [-1, 1]][pointerAction.corner];
+          const right = pointerAction.x + pointerAction.width;
+          const bottom = pointerAction.y + pointerAction.height;
+          const maxWidth = signs[0] < 0 ? right : canvas.clientWidth - pointerAction.x;
+          const maxHeight = signs[1] < 0 ? bottom : canvas.clientHeight - pointerAction.y;
+          item.width = Math.round(clamp(pointerAction.width + dx * signs[0], 28, Math.max(28, maxWidth)));
+          item.height = Math.round(clamp(pointerAction.height + dy * signs[1], 24, Math.max(24, maxHeight)));
+          const centerDx = (pointerAction.width - item.width) / 2;
+          const centerDy = (pointerAction.height - item.height) / 2;
+          const anchorDx = -signs[0] * centerDx;
+          const anchorDy = -signs[1] * centerDy;
+          item.x = Math.round(pointerAction.x + centerDx + anchorDx * Math.cos(angle) - anchorDy * Math.sin(angle));
+          item.y = Math.round(pointerAction.y + centerDy + anchorDx * Math.sin(angle) + anchorDy * Math.cos(angle));
+          item.x = clamp(item.x, 0, Math.max(0, canvas.clientWidth - item.width));
+          item.y = clamp(item.y, 0, Math.max(0, canvas.clientHeight - item.height));
+          node.style.left = `${item.x}px`;
+          node.style.top = `${item.y}px`;
           node.style.width = `${item.width}px`;
           node.style.height = `${item.height}px`;
           updateInspector();
@@ -265,6 +289,18 @@ function initUiDesigner() {
     updateInspector();
   }
 
+  function applyZoom(value) {
+    zoom = clamp(value, 0.5, 2);
+    canvas.style.transform = `scale(${zoom})`;
+    canvas.dataset.zoom = String(zoom);
+    document.querySelector("#zoom-label").textContent = `${Math.round(zoom * 100)}%`;
+  }
+
+  canvas.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    applyZoom(zoom * Math.exp(-event.deltaY * 0.001));
+  }, { passive: false });
+
   function add(type) {
     const defaults = {
       text: { label: "Heading", width: 180, height: 42, color: "#edece5", radius: 0 },
@@ -280,6 +316,7 @@ function initUiDesigner() {
       x: 45 + (elements.length % 5) * 22,
       y: 50 + (elements.length % 5) * 18,
       opacity: 100,
+      rotation: 0,
       ...defaults,
     };
     elements.push(item);
@@ -298,6 +335,7 @@ function initUiDesigner() {
     "ui-y": ["y", "number"],
     "ui-width": ["width", "number"],
     "ui-height": ["height", "number"],
+    "ui-rotation": ["rotation", "number"],
     "ui-radius": ["radius", "number"],
     "ui-opacity": ["opacity", "number"],
   };
@@ -306,7 +344,20 @@ function initUiDesigner() {
     input.addEventListener("input", () => {
       const item = selected();
       if (!item) return;
-      item[property] = inputType === "number" ? Number(input.value) : input.value;
+      const value = inputType === "number" ? Number(input.value) : input.value;
+      if (inputType === "number" && !Number.isFinite(value)) return;
+      const limits = {
+        x: [0, Math.max(0, canvas.clientWidth - item.width)],
+        y: [0, Math.max(0, canvas.clientHeight - item.height)],
+        width: [28, Math.max(28, canvas.clientWidth - item.x)],
+        height: [24, Math.max(24, canvas.clientHeight - item.y)],
+        rotation: [-360, 360],
+        radius: [0, 999],
+        opacity: [10, 100],
+      };
+      item[property] = inputType === "number" && limits[property]
+        ? Math.round(clamp(value, ...limits[property]))
+        : value;
       if (property === "opacity") document.querySelector("#ui-opacity-label").textContent = `${item.opacity}%`;
       setSavedIndicator();
       if (property === "name") renderLayers();
@@ -340,7 +391,7 @@ function initUiDesigner() {
       .map((child) => {
         const clone = child.cloneNode(true);
         clone.classList.remove("selected");
-        clone.querySelector(".resize-handle")?.remove();
+        clone.querySelectorAll(".resize-handle").forEach((handle) => handle.remove());
         return clone;
       }));
     document.querySelector("#preview-overlay").hidden = false;
@@ -352,16 +403,8 @@ function initUiDesigner() {
       toast("UI design exported.");
     },
     showPreview,
+    (delta) => applyZoom(delta === 0 ? 1 : zoom + delta),
   );
-  document.querySelector('[data-action="zoom-in"]').addEventListener("click", () => {
-    zoom = Math.min(1.5, zoom + 0.1);
-  });
-  document.querySelector('[data-action="zoom-out"]').addEventListener("click", () => {
-    zoom = Math.max(0.5, zoom - 0.1);
-  });
-  document.querySelector('[data-action="center"]').addEventListener("click", () => {
-    zoom = 1;
-  });
 
   elements.forEach((item, index) => {
     if (!item.id) item.id = `ui-legacy-${index}`;
@@ -371,6 +414,8 @@ function initUiDesigner() {
     if (!Number.isFinite(item.y)) item.y = 40 + index * 15;
     if (!Number.isFinite(item.width)) item.width = 100;
     if (!Number.isFinite(item.height)) item.height = 40;
+    if (!Number.isFinite(item.rotation)) item.rotation = 0;
+    item.rotation = clamp(item.rotation, -360, 360);
     if (!item.color || !/^#[\da-f]{6}$/i.test(item.color)) item.color = "#eca46a";
     if (typeof item.label !== "string") item.label = "Element";
   });

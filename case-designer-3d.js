@@ -61,13 +61,16 @@ objects.splice(0, objects.length, ...objects.filter((item) => item && typeof ite
 objects.forEach((item, index) => {
   item.id ||= `case-${index + 1}`;
   item.name ||= "Case shape";
-  if (!["rounded", "rectangle", "circle", "custom", "triangle", "hexagon", "capsule", "star"].includes(item.shape)) item.shape = "rounded";
+  if (!["rounded", "rectangle", "circle", "custom", "triangle", "hexagon", "capsule", "star", "line"].includes(item.shape)) item.shape = "rounded";
   item.x = Number.isFinite(item.x) ? Math.max(0, item.x) : 30;
   item.y = Number.isFinite(item.y) ? Math.max(0, item.y) : 30;
-  item.width = Number.isFinite(item.width) ? clamp(item.width, 5, 300) : 80;
-  item.height = Number.isFinite(item.height) ? clamp(item.height, 5, 300) : 60;
+  item.width = Number.isFinite(item.width) ? clamp(item.width, 1, 300) : 80;
+  item.height = Number.isFinite(item.height) ? clamp(item.height, 1, 300) : 60;
   item.depth = Number.isFinite(item.depth) ? clamp(item.depth, 3, 60) : 16;
-  item.scale = Number.isFinite(item.scale) ? clamp(item.scale, 25, 300) : 100;
+  item.rotationX = Number.isFinite(item.rotationX) ? clamp(item.rotationX, -360, 360) : 0;
+  item.rotationY = Number.isFinite(item.rotationY) ? clamp(item.rotationY, -360, 360) : 0;
+  item.rotationZ = Number.isFinite(item.rotationZ) ? clamp(item.rotationZ, -360, 360) : 0;
+  delete item.scale;
   item.color = /^#[\da-f]{6}$/i.test(item.color || "") ? item.color : "#8fbd83";
   item.borderColor = /^#[\da-f]{6}$/i.test(item.borderColor || "") ? item.borderColor : "#d3dfcb";
   item.border = Number.isFinite(item.border) ? clamp(item.border, 0, 12) : 2;
@@ -260,7 +263,37 @@ function hexColor(hex) {
   ];
 }
 
+function rotateVector(item, x, y, z) {
+  const rx = item.rotationX * Math.PI / 180;
+  const ry = item.rotationY * Math.PI / 180;
+  const rz = item.rotationZ * Math.PI / 180;
+  const x1 = x;
+  const y1 = y * Math.cos(rx) - z * Math.sin(rx);
+  const z1 = y * Math.sin(rx) + z * Math.cos(rx);
+  const x2 = x1 * Math.cos(ry) + z1 * Math.sin(ry);
+  const y2 = y1;
+  const z2 = -x1 * Math.sin(ry) + z1 * Math.cos(ry);
+  return [
+    x2 * Math.cos(rz) - y2 * Math.sin(rz),
+    x2 * Math.sin(rz) + y2 * Math.cos(rz),
+    z2,
+  ];
+}
+
+function transformPoint(item, x, y, z) {
+  const rotated = rotateVector(item, x - item.width / 2, item.height / 2 - y, z - item.depth / 2);
+  const worldHeight = canvas.clientHeight / unitsPerMm;
+  return [
+    item.x + item.width / 2 + rotated[0],
+    worldHeight - item.y - item.height / 2 + rotated[1],
+    item.depth / 2 + rotated[2],
+  ];
+}
+
 function polygonFor(item) {
+  if (item.shape === "line") {
+    return [[0, 0], [item.width, 0], [item.width, item.height], [0, item.height]];
+  }
   if (item.shape === "circle") {
     return Array.from({ length: 48 }, (_, index) => {
       const angle = index * Math.PI * 2 / 48;
@@ -342,8 +375,8 @@ function makeMesh(item) {
   const normals = [];
   const outline = polygonFor(item);
   const center = [item.width / 2, item.height / 2];
-  const worldHeight = canvas.clientHeight / unitsPerMm;
-  const point = ([x, y], z) => [item.x + x, worldHeight - item.y - y, z];
+  const point = ([x, y], z) => transformPoint(item, x, y, z);
+  const face = (a, b, c, normal) => triangle(positions, normals, a, b, c, rotateVector(item, ...normal));
   const hollow = item.hollow;
   const wall = hollow
     ? Math.min(Math.max(0.5, item.wall), item.depth - 0.5, Math.min(item.width, item.height) * 0.45)
@@ -357,7 +390,7 @@ function makeMesh(item) {
   for (let index = 0; index < outline.length; index += 1) {
     const a = outline[index];
     const b = outline[(index + 1) % outline.length];
-    triangle(positions, normals, point(center, 0), point(a, 0), point(b, 0), [0, 0, -1]);
+    face(point(center, 0), point(a, 0), point(b, 0), [0, 0, -1]);
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
     const length = Math.hypot(dx, dy) || 1;
@@ -366,26 +399,26 @@ function makeMesh(item) {
     const frontB = point(b, item.depth);
     const backA = point(a, 0);
     const backB = point(b, 0);
-    triangle(positions, normals, frontA, frontB, backB, sideNormal);
-    triangle(positions, normals, frontA, backB, backA, sideNormal);
+    face(frontA, frontB, backB, sideNormal);
+    face(frontA, backB, backA, sideNormal);
     if (!hollow) {
-      triangle(positions, normals, point(center, item.depth), frontB, frontA, [0, 0, 1]);
+      face(point(center, item.depth), frontB, frontA, [0, 0, 1]);
       continue;
     }
 
     const innerA = innerOutline[index];
     const innerB = innerOutline[(index + 1) % innerOutline.length];
-    triangle(positions, normals, frontA, frontB, point(innerB, item.depth), [0, 0, 1]);
-    triangle(positions, normals, frontA, point(innerB, item.depth), point(innerA, item.depth), [0, 0, 1]);
+    face(frontA, frontB, point(innerB, item.depth), [0, 0, 1]);
+    face(frontA, point(innerB, item.depth), point(innerA, item.depth), [0, 0, 1]);
 
     const innerTopA = point(innerA, item.depth);
     const innerTopB = point(innerB, item.depth);
     const innerFloorA = point(innerA, wall);
     const innerFloorB = point(innerB, wall);
     const innerNormal = sideNormal.map((value) => -value);
-    triangle(positions, normals, innerTopA, innerFloorB, innerTopB, innerNormal);
-    triangle(positions, normals, innerTopA, innerFloorA, innerFloorB, innerNormal);
-    triangle(positions, normals, point(center, wall), innerFloorA, innerFloorB, [0, 0, 1]);
+    face(innerTopA, innerFloorB, innerTopB, innerNormal);
+    face(innerTopA, innerFloorA, innerFloorB, innerNormal);
+    face(point(center, wall), innerFloorA, innerFloorB, [0, 0, 1]);
   }
   return { positions: new Float32Array(positions), normals: new Float32Array(normals) };
 }
@@ -397,8 +430,8 @@ function makeBorderMesh(item) {
   const center = [item.width / 2, item.height / 2];
   const widthScale = Math.max(0, (item.width - item.border * 2) / item.width);
   const heightScale = Math.max(0, (item.height - item.border * 2) / item.height);
-  const worldHeight = canvas.clientHeight / unitsPerMm;
-  const point = ([x, y]) => [item.x + x, worldHeight - item.y - y, item.depth + 0.04];
+  const point = ([x, y]) => transformPoint(item, x, y, item.depth + 0.04);
+  const face = (a, b, c) => triangle(positions, normals, a, b, c, rotateVector(item, 0, 0, 1));
   const inset = ([x, y]) => [
     center[0] + (x - center[0]) * widthScale,
     center[1] + (y - center[1]) * heightScale,
@@ -408,8 +441,8 @@ function makeBorderMesh(item) {
     const b = outline[(index + 1) % outline.length];
     const innerA = inset(a);
     const innerB = inset(b);
-    triangle(positions, normals, point(a), point(b), point(innerB), [0, 0, 1]);
-    triangle(positions, normals, point(a), point(innerB), point(innerA), [0, 0, 1]);
+    face(point(a), point(b), point(innerB));
+    face(point(a), point(innerB), point(innerA));
   }
   return { positions: new Float32Array(positions), normals: new Float32Array(normals) };
 }
@@ -441,21 +474,23 @@ function drawGrid() {
 }
 
 function drawSelection(item) {
-  const x = item.x;
-  const y = canvas.clientHeight / unitsPerMm - item.y;
-  const z = item.depth;
-  const w = item.width;
-  const h = item.height;
   const vertices = [
-    [x,y,z+.2],[x+w,y,z+.2],[x+w,y-h,z+.2],[x,y-h,z+.2],
-    [x,y,0],[x+w,y,0],[x+w,y-h,0],[x,y-h,0],
+    transformPoint(item, 0, 0, item.depth + 0.2),
+    transformPoint(item, item.width, 0, item.depth + 0.2),
+    transformPoint(item, item.width, item.height, item.depth + 0.2),
+    transformPoint(item, 0, item.height, item.depth + 0.2),
+    transformPoint(item, 0, 0, 0),
+    transformPoint(item, item.width, 0, 0),
+    transformPoint(item, item.width, item.height, 0),
+    transformPoint(item, 0, item.height, 0),
   ];
   const edges = [
     0,1,1,2,2,3,3,0,4,5,5,6,6,7,7,4,0,4,1,5,2,6,3,7,
   ];
   const positions = new Float32Array(edges.flatMap((index) => vertices[index]));
+  const normal = rotateVector(item, 0, 0, 1);
   const normals = new Float32Array(positions.length);
-  for (let index = 2; index < normals.length; index += 3) normals[index] = 1;
+  for (let index = 0; index < normals.length; index += 3) normals.set(normal, index);
   bindMesh({ positions, normals }, hexColor("#f0a768"));
   gl.drawArrays(gl.LINES, 0, positions.length / 3);
 }
@@ -485,6 +520,7 @@ function render() {
     if (item.id === selectedId) drawSelection(item);
   }
   emptyState.hidden = objects.length > 0;
+  updateSelectionHandles();
 }
 
 function project(point) {
@@ -500,15 +536,34 @@ function project(point) {
   };
 }
 
+function updateSelectionHandles() {
+  const handles = document.querySelector("#case-handles");
+  const item = objects.find((object) => object.id === selectedId);
+  handles.hidden = !item;
+  if (!item) return;
+  const corners = [
+    [0, 0],
+    [item.width, 0],
+    [item.width, item.height],
+    [0, item.height],
+  ];
+  handles.querySelectorAll("[data-corner]").forEach((handle, index) => {
+    const position = project(transformPoint(item, ...corners[index], item.depth + 0.3));
+    handle.hidden = !position;
+    if (position) {
+      handle.style.left = `${position.x}px`;
+      handle.style.top = `${position.y}px`;
+    }
+  });
+}
+
 function hitTest(x, y) {
-  const worldHeight = canvas.clientHeight / unitsPerMm;
   for (const item of [...objects].reverse()) {
     const points = [
-      [item.x,item.y,0], [item.x+item.width,item.y,0],
-      [item.x,item.y+item.height,0], [item.x+item.width,item.y+item.height,0],
-      [item.x,item.y,item.depth], [item.x+item.width,item.y,item.depth],
-      [item.x,item.y+item.height,item.depth], [item.x+item.width,item.y+item.height,item.depth],
-    ].map(([px, py, z]) => project([px, worldHeight - py, z])).filter(Boolean);
+      [0, 0, 0], [item.width, 0, 0], [0, item.height, 0], [item.width, item.height, 0],
+      [0, 0, item.depth], [item.width, 0, item.depth],
+      [0, item.height, item.depth], [item.width, item.height, item.depth],
+    ].map(([x, y, z]) => project(transformPoint(item, x, y, z))).filter(Boolean);
     if (!points.length) continue;
     const xs = points.map((point) => point.x);
     const ys = points.map((point) => point.y);
@@ -559,6 +614,7 @@ function renderLayers() {
       hexagon: "⬡",
       capsule: "▰",
       star: "☆",
+      line: "━",
     })[item.shape] || "▱";
     const name = document.createElement("span");
     name.className = "layer-name";
@@ -580,8 +636,9 @@ function updateInspector() {
   document.querySelector("#case-y").value = item.y;
   document.querySelector("#case-width").value = item.width;
   document.querySelector("#case-height").value = item.height;
-  document.querySelector("#case-scale").value = item.scale;
-  document.querySelector("#case-scale-label").textContent = `${item.scale}%`;
+  document.querySelector("#case-rotation-x").value = item.rotationX;
+  document.querySelector("#case-rotation-y").value = item.rotationY;
+  document.querySelector("#case-rotation-z").value = item.rotationZ;
   document.querySelector("#case-depth").value = item.depth;
   document.querySelector("#case-depth-label").textContent = `${item.depth} mm`;
   document.querySelector("#case-color").value = item.color;
@@ -603,7 +660,7 @@ function updateInspector() {
 function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify({
-      version: 4,
+      version: 5,
       camera: { x: rotationX, y: rotationY },
       objects,
     }));
@@ -654,6 +711,29 @@ canvas.addEventListener("wheel", (event) => {
   setZoom(zoom * Math.exp(-event.deltaY * 0.001));
 }, { passive: false });
 
+viewport.querySelectorAll("[data-corner]").forEach((handle) => {
+  handle.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const item = objects.find((object) => object.id === selectedId);
+    if (!item) return;
+    const [x, y] = canvasPoint(event);
+    pointerAction = {
+      mode: "resize",
+      id: item.id,
+      corner: Number(handle.dataset.corner),
+      startX: x,
+      startY: y,
+      x: item.x,
+      y: item.y,
+      width: item.width,
+      height: item.height,
+    };
+    viewport.classList.add("resizing");
+    handle.setPointerCapture(event.pointerId);
+  });
+});
+
 canvas.addEventListener("pointerdown", (event) => {
   if (event.button !== 0 || !program) return;
   const [x, y] = canvasPoint(event);
@@ -662,6 +742,7 @@ canvas.addEventListener("pointerdown", (event) => {
     select(item.id);
     pointerAction = {
       mode: event.shiftKey ? "resize" : "move",
+      corner: 2,
       id: item.id,
       startX: x,
       startY: y,
@@ -685,7 +766,7 @@ canvas.addEventListener("pointerdown", (event) => {
   canvas.setPointerCapture(event.pointerId);
 });
 
-canvas.addEventListener("pointermove", (event) => {
+viewport.addEventListener("pointermove", (event) => {
   if (!pointerAction || !(event.buttons & 1)) return;
   const [x, y] = canvasPoint(event);
   if (pointerAction.mode === "orbit") {
@@ -696,12 +777,23 @@ canvas.addEventListener("pointermove", (event) => {
   } else {
     const item = objects.find((object) => object.id === pointerAction.id);
     if (!item) return;
-    if (pointerAction.mode === "resize" && event.shiftKey) {
-      const dx = (x - pointerAction.startX) / (canvas.clientWidth / canvas.width);
-      const dy = (y - pointerAction.startY) / (canvas.clientHeight / canvas.height);
-      item.width = clamp(pointerAction.width + dx / 4, 5, 300);
-      item.height = clamp(pointerAction.height + dy / 4, 5, 300);
-      if (item.shape === "circle") item.height = item.width;
+    if (pointerAction.mode === "resize") {
+      const signs = [[-1, -1], [1, -1], [1, 1], [-1, 1]][pointerAction.corner];
+      const dx = (x - pointerAction.startX) / 4 * signs[0];
+      const dy = (y - pointerAction.startY) / 4 * signs[1];
+      if (item.shape === "circle") {
+        const diameter = clamp((pointerAction.width + dx + pointerAction.height + dy) / 2, 1, 300);
+        item.width = diameter;
+        item.height = diameter;
+      } else {
+        item.width = clamp(pointerAction.width + dx, 1, 300);
+        item.height = clamp(pointerAction.height + dy, 1, 300);
+      }
+      const localX = signs[0] < 0 ? pointerAction.width - item.width : 0;
+      const localDown = signs[1] < 0 ? pointerAction.height - item.height : 0;
+      const offset = rotateVector(item, localX, -localDown, 0);
+      item.x = clamp(pointerAction.x + offset[0], 0, canvas.clientWidth / unitsPerMm);
+      item.y = clamp(pointerAction.y - offset[1], 0, canvas.clientHeight / unitsPerMm);
     } else {
       const world = screenToPlane(x, y, item.depth / 2);
       if (world && pointerAction.world) {
@@ -714,14 +806,16 @@ canvas.addEventListener("pointermove", (event) => {
   updateInspector();
 });
 
-canvas.addEventListener("pointerup", () => {
+viewport.addEventListener("pointerup", () => {
   if (pointerAction) setDirty();
   pointerAction = null;
   viewport.classList.remove("orbiting");
+  viewport.classList.remove("resizing");
 });
-canvas.addEventListener("pointercancel", () => {
+viewport.addEventListener("pointercancel", () => {
   pointerAction = null;
   viewport.classList.remove("orbiting");
+  viewport.classList.remove("resizing");
 });
 
 document.querySelectorAll("[data-view]").forEach((button) => {
@@ -731,18 +825,20 @@ document.querySelectorAll("[data-view]").forEach((button) => {
 document.querySelectorAll("[data-add]").forEach((button) => {
   button.addEventListener("click", () => {
     const shape = button.dataset.add;
-    const width = shape === "circle" ? 52 : 84;
-    const height = shape === "circle" ? 52 : 58;
+    const width = shape === "circle" ? 52 : shape === "line" ? 100 : 84;
+    const height = shape === "circle" ? 52 : shape === "line" ? 4 : 58;
     const item = {
       id: `case-${Date.now()}-${objects.length}`,
-      name: shape === "custom" ? "Custom shape" : `${shape[0].toUpperCase()}${shape.slice(1)} shape`,
+      name: shape === "custom" ? "Custom shape" : shape === "line" ? "Line / bar" : `${shape[0].toUpperCase()}${shape.slice(1)} shape`,
       shape,
       x: Math.max(0, (canvas.clientWidth / unitsPerMm - width) / 2),
       y: Math.max(0, (canvas.clientHeight / unitsPerMm - height) / 2),
       width,
       height,
-      depth: 16,
-      scale: 100,
+      depth: shape === "line" ? 4 : 16,
+      rotationX: 0,
+      rotationY: 0,
+      rotationZ: 0,
       color: "#8fbd83",
       borderColor: "#d3dfcb",
       border: 2,
@@ -770,6 +866,9 @@ const propertyControls = {
   "case-y": ["y", "number"],
   "case-width": ["width", "number"],
   "case-height": ["height", "number"],
+  "case-rotation-x": ["rotationX", "number"],
+  "case-rotation-y": ["rotationY", "number"],
+  "case-rotation-z": ["rotationZ", "number"],
   "case-depth": ["depth", "number"],
   "case-border": ["border", "number"],
   "case-radius": ["radius", "number"],
@@ -787,8 +886,11 @@ for (const [id, [property, type]] of Object.entries(propertyControls)) {
     const limits = {
       x: [0, 10000],
       y: [0, 10000],
-      width: [5, 300],
-      height: [5, 300],
+      width: [1, 300],
+      height: [1, 300],
+      rotationX: [-360, 360],
+      rotationY: [-360, 360],
+      rotationZ: [-360, 360],
       depth: [3, 60],
       border: [0, 12],
       radius: [0, 60],
@@ -801,11 +903,6 @@ for (const [id, [property, type]] of Object.entries(propertyControls)) {
     if (item.shape === "circle" && property === "width") item.height = item.width;
     if (item.shape === "circle" && property === "height") item.width = item.height;
     if (property === "width" || property === "height" || property === "depth") item.wall = clamp(item.wall, 1, maxWall(item));
-    if (property === "width" || property === "height") {
-      item.scale = 100;
-      document.querySelector("#case-scale").value = 100;
-      document.querySelector("#case-scale-label").textContent = "100%";
-    }
     if (property === "border") document.querySelector("#case-border-label").textContent = `${item.border} mm`;
     if (property === "radius") document.querySelector("#case-radius-label").textContent = `${item.radius} mm`;
     if (property === "depth") document.querySelector("#case-depth-label").textContent = `${item.depth} mm`;
@@ -823,26 +920,6 @@ for (const [id, [property, type]] of Object.entries(propertyControls)) {
     }
   });
 }
-
-document.querySelector("#case-scale").addEventListener("input", (event) => {
-  const item = objects.find((object) => object.id === selectedId);
-  if (!item) return;
-  const scale = clamp(Number(event.currentTarget.value), 25, 300);
-  const ratio = scale / item.scale;
-  item.width = clamp(item.width * ratio, 5, 300);
-  item.height = clamp(item.height * ratio, 5, 300);
-  if (item.shape === "circle") item.height = item.width = Math.min(item.width, item.height);
-  item.scale = scale;
-  item.wall = clamp(item.wall, 1, maxWall(item));
-  document.querySelector("#case-width").value = item.width;
-  document.querySelector("#case-height").value = item.height;
-  document.querySelector("#case-wall").max = maxWall(item);
-  document.querySelector("#case-wall").value = item.wall;
-  document.querySelector("#case-wall-label").textContent = `${item.wall} mm`;
-  document.querySelector("#case-scale-label").textContent = `${scale}%`;
-  setDirty();
-  render();
-});
 
 function setColor(property, color, pickerId, textId) {
   if (!/^#[\da-f]{6}$/i.test(color)) return;
@@ -874,7 +951,7 @@ document.querySelector('[data-action="delete"]').addEventListener("click", () =>
 document.querySelectorAll('[data-action="save"]').forEach((button) => button.addEventListener("click", save));
 document.querySelectorAll('[data-action="download"]').forEach((button) => {
   button.addEventListener("click", () => {
-    downloadDesign({ version: 4, units: "mm", camera: { x: rotationX, y: rotationY }, objects });
+    downloadDesign({ version: 5, units: "mm", camera: { x: rotationX, y: rotationY }, objects });
     showToast("3D case design exported.");
   });
 });
