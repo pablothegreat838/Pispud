@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111511" />
+    <link rel="icon" type="image/svg+xml" href="./potato-icon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>OS Panel — PiSpud</title>
+  </head>
+  <body class="panel-body">
+    <header class="panel-header">
+      <a class="brand" href="./">
+        <img src="./potato-icon.svg" alt="" width="38" height="42" />
+        <span>PiSpud<span class="brand-os"> OS</span></span>
+      </a>
+      <div class="panel-header-right"><span class="panel-live"><i></i> CONTROL PANEL</span><button class="button button-small button-secondary" id="logout-button" type="button">Sign out</button></div>
+    </header>
+    <main class="panel-main">
+      <aside class="panel-sidebar">
+        <p class="sidebar-label">WORKSPACE</p>
+        <a class="panel-nav active" href="#overview">◫ <span>Overview</span></a>
+        <a class="panel-nav" href="#ui-designer">▧ <span>OS UI Designer</span></a>
+        <a class="panel-nav" href="#case-designer">◇ <span>Case Designer</span></a>
+        <a class="panel-nav" href="#updater">↻ <span>OS Version Updater</span></a>
+        <a class="panel-nav" href="#browser-builder">⌘ <span>Browser Builder</span></a>
+        <a class="panel-nav" href="#docs-manager">≡ <span>Documentation</span></a>
+        <div class="sidebar-bottom"><span class="status-dot"></span> PiSpud workspace</div>
+      </aside>
+      <div class="panel-content">
+        <section id="overview" class="panel-welcome">
+          <div><p class="eyebrow">WORKSPACE / OVERVIEW</p><h1>Good to see you.</h1><p>Shape the next step for PiSpud OS. Your design drafts stay in this browser.</p></div>
+          <div class="welcome-mark"><img src="./potato-icon.svg" alt="" /></div>
+        </section>
+        <div class="panel-grid">
+          <section id="ui-designer" class="panel-card panel-card-wide">
+            <div class="panel-card-heading"><div><p class="eyebrow">01 / INTERFACE</p><h2>OS UI Designer</h2></div><span class="tag">LIVE PREVIEW</span></div>
+            <p class="panel-help">Add an element, drag it to move, and use the corner handle to resize.</p>
+            <div class="designer-toolbar">
+              <select id="ui-type" aria-label="Element type"><option value="text">Text</option><option value="button">Button</option><option value="shape">Shape</option></select>
+              <input id="ui-label" type="text" value="New element" aria-label="Element label" />
+              <input id="ui-color" type="color" value="#f0a768" aria-label="Element color" />
+              <button id="ui-add" class="button button-primary button-small" type="button">+ Add element</button>
+            </div>
+            <div id="ui-stage" class="ui-stage" aria-label="UI design live preview"><span class="stage-hint">Your canvas · select an element to edit</span></div>
+            <div class="card-actions"><button id="ui-save" class="button button-secondary button-small" type="button">Save draft</button><button id="ui-download" class="button button-secondary button-small" type="button">Download JSON</button><button id="ui-delete" class="button button-quiet button-small" type="button">Delete selected</button></div>
+            <p id="ui-status" class="status-message" aria-live="polite"></p>
+          </section>
+
+          <section id="case-designer" class="panel-card">
+            <div class="panel-card-heading"><div><p class="eyebrow">02 / HARDWARE</p><h2>Case Designer</h2></div></div>
+            <p class="panel-help">Explore a simple case silhouette and save the dimensions.</p>
+            <div class="case-preview"><div id="case-shape" class="case-shape"></div></div>
+            <div class="form-grid">
+              <label>Shape<select id="case-type"><option value="rounded">Rounded</option><option value="rectangle">Rectangle</option><option value="circle">Circle</option></select></label>
+              <label>Color<input id="case-color" type="color" value="#8fbd83" /></label>
+              <label>Width (mm)<input id="case-width" type="number" min="20" max="300" value="90" /></label>
+              <label>Height (mm)<input id="case-height" type="number" min="20" max="300" value="60" /></label>
+            </div>
+            <div class="card-actions"><button id="case-save" class="button button-secondary button-small" type="button">Save</button><button id="case-download" class="button button-secondary button-small" type="button">Download</button></div>
+            <p id="case-status" class="status-message" aria-live="polite"></p>
+          </section>
+
+          <section id="updater" class="panel-card">
+            <div class="panel-card-heading"><div><p class="eyebrow">03 / RELEASES</p><h2>OS Version Updater</h2></div></div>
+            <p class="panel-help">Publish release information and a download link for an existing build.</p>
+            <div class="form-grid form-grid-single">
+              <label>Product<select id="release-product"><option value="PiSpud OS">PiSpud OS</option><option value="PiSpud Imager">PiSpud Imager</option></select></label>
+              <label>Version<input id="release-version" type="text" placeholder="e.g. 0.1.0" maxlength="40" /></label>
+              <label>Download URL<input id="release-url" type="url" placeholder="https://…" maxlength="500" /></label>
+              <label>Release notes<textarea id="release-notes" rows="3" maxlength="1500" placeholder="What's new in this version?"></textarea></label>
+            </div>
+            <button id="release-publish" class="button button-primary button-small" type="button">Publish release</button>
+            <p class="panel-help fine-print">This publishes release metadata only. Upload and verify your build separately, then add its public download URL.</p>
+            <div id="release-list" class="release-list"></div>
+            <p id="release-status" class="status-message" aria-live="polite"></p>
+          </section>
+
+          <section id="browser-builder" class="panel-card">
+            <div class="panel-card-heading"><div><p class="eyebrow">04 / APPLICATIONS</p><h2>Custom Browser Builder</h2></div><span class="tag">LIVE PREVIEW</span></div>
+            <p class="panel-help">Set a color and add shortcuts to your browser mock-up.</p>
+            <div class="browser-controls"><label>Accent<input id="browser-color" type="color" value="#f0a768" /></label><label>Layout<select id="browser-layout"><option value="grid">Tiles</option><option value="compact">Compact</option></select></label><input id="shortcut-label" type="text" maxlength="24" placeholder="Shortcut name" aria-label="Shortcut name" /><input id="shortcut-url" type="url" maxlength="300" placeholder="https://example.com" aria-label="Shortcut URL" /><button id="shortcut-add" class="button button-secondary button-small" type="button">Add shortcut</button></div>
+            <div id="browser-preview" class="browser-preview">
+              <div class="browser-chrome"><span class="window-dots"><i></i><i></i><i></i></span><span class="browser-address">Search or enter an address</span><span>＋</span></div>
+              <div class="browser-start"><div class="browser-search">Search the web <span>⌕</span></div><div id="shortcut-list" class="shortcut-list"></div></div>
+            </div>
+            <div class="card-actions"><button id="browser-save" class="button button-secondary button-small" type="button">Save</button><button id="browser-download" class="button button-secondary button-small" type="button">Download JSON</button></div>
+            <p id="browser-status" class="status-message" aria-live="polite"></p>
+          </section>
+
+          <section id="docs-manager" class="panel-card panel-card-wide">
+            <div class="panel-card-heading"><div><p class="eyebrow">05 / SITE CONTENT</p><h2>Documentation Manager</h2></div><span class="tag">LIVE CONTENT</span></div>
+            <p class="panel-help">Edit the public documentation guide. Changes are saved for everyone when the Cloudflare DOCS binding is configured.</p>
+            <div class="form-grid form-grid-single">
+              <label>Page title<input id="docs-edit-title" type="text" maxlength="100" /></label>
+              <label>Introduction<textarea id="docs-edit-intro" rows="2" maxlength="500"></textarea></label>
+              <label>Installation introduction<textarea id="docs-edit-install-intro" rows="2" maxlength="500"></textarea></label>
+              <label>Installation steps <span class="label-note">One step per line</span><textarea id="docs-edit-steps" rows="5" maxlength="4000"></textarea></label>
+            </div>
+            <div class="card-actions"><button id="docs-save" class="button button-primary button-small" type="button">Publish changes</button><button id="docs-reset" class="button button-secondary button-small" type="button">Delete custom content</button></div>
+            <p id="docs-status" class="status-message" aria-live="polite"></p>
+          </section>
+        </div>
+        <footer class="panel-footer">PiSpud OS <span>·</span> Early project workspace</footer>
+      </div>
+    </main>
+    <script src="./panel.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111511" />
+    <meta name="description" content="PiSpud OS documentation and installation guide." />
+    <link rel="icon" type="image/svg+xml" href="./potato-icon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>Documentation — PiSpud OS</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="PiSpud OS home">
+        <img src="./potato-icon.svg" alt="" width="42" height="46" />
+        <span>PiSpud<span class="brand-os"> OS</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="./">Home</a>
+        <a class="active" href="./docs.html">Documentation</a>
+        <a class="nav-cta" href="./docs.html#install">Get started <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <main class="docs-main page-width">
+      <div class="docs-heading">
+        <p class="eyebrow"><span class="status-dot"></span> PiSpud field notes</p>
+        <h1 id="docs-title">Documentation</h1>
+        <p id="docs-intro" class="hero-description">A straightforward guide to getting started with PiSpud OS.</p>
+      </div>
+      <div class="docs-layout">
+        <aside class="docs-sidebar">
+          <p class="sidebar-label">ON THIS PAGE</p>
+          <a href="#overview">Overview</a>
+          <a href="#install">How to install</a>
+          <a href="#next">What's next</a>
+        </aside>
+        <div class="docs-content">
+          <section id="overview" class="doc-section">
+            <p class="eyebrow">01 / OVERVIEW</p>
+            <h2>A project in progress.</h2>
+            <p>
+              PiSpud OS is an early-stage desktop project for Raspberry Pi 5
+              (ARM64). The screenshots on this site show the current visual
+              direction; they are previews, not a bootable operating system.
+            </p>
+          </section>
+          <section id="install" class="doc-section install-section">
+            <p class="eyebrow">02 / HOW TO INSTALL</p>
+            <h2>Get ready to grow.</h2>
+            <p id="install-intro">
+              The current Imager image is a design preview. Use these steps to
+              prepare your setup; a bootable PiSpud OS release will be announced
+              here when it's ready.
+            </p>
+            <ol id="install-steps" class="step-list">
+              <li><span>01</span><div><h3>Gather your gear</h3><p>You'll need a Raspberry Pi 5, a compatible power supply, and a microSD card or other supported storage.</p></div></li>
+              <li><span>02</span><div><h3>Check release availability</h3><p>Confirm that a bootable PiSpud OS image has been published before writing an image to your device.</p></div></li>
+              <li><span>03</span><div><h3>Choose your image</h3><p>When a release is available, download the official image and verify its version and any published checksums.</p></div></li>
+              <li><span>04</span><div><h3>Write and boot</h3><p>Use a trusted imaging tool to write the release image to your storage, insert it into the Pi, and power it on.</p></div></li>
+            </ol>
+            <div class="callout"><span>✳</span><p><strong>Not a bootable download yet.</strong> The current Imager artwork is a visual reference only; it does not install an operating system.</p></div>
+          </section>
+          <section id="next" class="doc-section">
+            <p class="eyebrow">03 / WHAT'S NEXT</p>
+            <h2>More to come.</h2>
+            <p>
+              The OS, Imager, browser, and settings are being developed
+              separately. Check back for working builds and release-specific
+              installation instructions.
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="./"><img src="./potato-icon.svg" alt="" width="32" height="36" /><span>PiSpud<span class="brand-os"> OS</span></span></a>
+      <p>A little different. Still growing.</p>
+      <a href="./">Back home <span aria-hidden="true">↗</span></a>
+    </footer>
+    <script src="./site.js" defer></script>
+  </body>
+</html>
