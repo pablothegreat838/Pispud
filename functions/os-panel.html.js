@@ -1,10 +1,9 @@
 import {
   createSession,
   expiredSessionCookie,
-  hasValidSession,
   isSameOrigin,
-  loginPage,
   passwordMatches,
+  servePanelPage,
   sessionCookie,
 } from "./_utils/auth.js";
 
@@ -16,21 +15,7 @@ const json = (body, status, headers = {}) =>
 
 export async function onRequest(context) {
   const { request, env } = context;
-  if (request.method === "GET") {
-    if (await hasValidSession(request, env)) {
-      const asset = await context.next();
-      const headers = new Headers(asset.headers);
-      headers.set("Cache-Control", "private, no-store");
-      return new Response(asset.body, {
-        status: asset.status,
-        statusText: asset.statusText,
-        headers,
-      });
-    }
-    return new Response(loginPage, {
-      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
-    });
-  }
+  if (request.method === "GET") return servePanelPage(context);
 
   if (request.method !== "POST") {
     return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, POST" } });

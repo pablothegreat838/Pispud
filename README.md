@@ -16,8 +16,9 @@ python3 -m http.server 5173
 
 Then open <http://localhost:5173>. Stop the server with `Ctrl+C`. This static
 server does not run the Cloudflare Functions that protect the OS Panel and
-provide published documentation and release data. Do not use it to expose the
-panel; deploy the site to Cloudflare Pages to enable those protections.
+full-screen design tools or provide published documentation and release data.
+Do not use it to expose the private workspace; deploy the site to Cloudflare
+Pages to enable those protections.
 
 The supplied `Pispud-imager.png`, `Pispud-os-browser.png`, and
 `Pispud-os-settings.png` are references for separate application milestones.

@@ -33,32 +33,22 @@
           <div class="welcome-mark"><img src="./potato-icon.svg" alt="" /></div>
         </section>
         <div class="panel-grid">
-          <section id="ui-designer" class="panel-card panel-card-wide">
-            <div class="panel-card-heading"><div><p class="eyebrow">01 / INTERFACE</p><h2>OS UI Designer</h2></div><span class="tag">LIVE PREVIEW</span></div>
-            <p class="panel-help">Add an element, drag it to move, and use the corner handle to resize.</p>
-            <div class="designer-toolbar">
-              <select id="ui-type" aria-label="Element type"><option value="text">Text</option><option value="button">Button</option><option value="shape">Shape</option></select>
-              <input id="ui-label" type="text" value="New element" aria-label="Element label" />
-              <input id="ui-color" type="color" value="#f0a768" aria-label="Element color" />
-              <button id="ui-add" class="button button-primary button-small" type="button">+ Add element</button>
-            </div>
-            <div id="ui-stage" class="ui-stage" aria-label="UI design live preview"><span class="stage-hint">Your canvas · select an element to edit</span></div>
-            <div class="card-actions"><button id="ui-save" class="button button-secondary button-small" type="button">Save draft</button><button id="ui-download" class="button button-secondary button-small" type="button">Download JSON</button><button id="ui-delete" class="button button-quiet button-small" type="button">Delete selected</button></div>
-            <p id="ui-status" class="status-message" aria-live="polite"></p>
+          <section id="ui-designer" class="panel-card designer-launch designer-launch-ui">
+            <div class="designer-launch-top"><div class="designer-launch-icon">▦</div><span class="tag">FULL-SCREEN TOOL</span></div>
+            <p class="eyebrow">01 / INTERFACE</p>
+            <h2>OS UI Designer</h2>
+            <p class="panel-help">Build PiSpud screens with a spacious canvas, draggable layers, and detailed styling controls.</p>
+            <div class="launch-preview launch-preview-ui" aria-hidden="true"><span></span><i></i><b></b><small></small></div>
+            <a class="button button-secondary button-small designer-launch-button" href="./ui-designer.html">Open UI Designer <span aria-hidden="true">↗</span></a>
           </section>
 
-          <section id="case-designer" class="panel-card">
-            <div class="panel-card-heading"><div><p class="eyebrow">02 / HARDWARE</p><h2>Case Designer</h2></div></div>
-            <p class="panel-help">Explore a simple case silhouette and save the dimensions.</p>
-            <div class="case-preview"><div id="case-shape" class="case-shape"></div></div>
-            <div class="form-grid">
-              <label>Shape<select id="case-type"><option value="rounded">Rounded</option><option value="rectangle">Rectangle</option><option value="circle">Circle</option></select></label>
-              <label>Color<input id="case-color" type="color" value="#8fbd83" /></label>
-              <label>Width (mm)<input id="case-width" type="number" min="20" max="300" value="90" /></label>
-              <label>Height (mm)<input id="case-height" type="number" min="20" max="300" value="60" /></label>
-            </div>
-            <div class="card-actions"><button id="case-save" class="button button-secondary button-small" type="button">Save</button><button id="case-download" class="button button-secondary button-small" type="button">Download</button></div>
-            <p id="case-status" class="status-message" aria-live="polite"></p>
+          <section id="case-designer" class="panel-card designer-launch designer-launch-case">
+            <div class="designer-launch-top"><div class="designer-launch-icon">◇</div><span class="tag">FULL-SCREEN TOOL</span></div>
+            <p class="eyebrow">02 / HARDWARE</p>
+            <h2>Case Designer</h2>
+            <p class="panel-help">Shape a case concept with custom contours, precise dimensions, surface colors, and borders.</p>
+            <div class="launch-preview launch-preview-case" aria-hidden="true"><span></span><i></i></div>
+            <a class="button button-secondary button-small designer-launch-button" href="./case-designer.html">Open Case Designer <span aria-hidden="true">↗</span></a>
           </section>
 
           <section id="updater" class="panel-card">
@@ -76,16 +66,13 @@
             <p id="release-status" class="status-message" aria-live="polite"></p>
           </section>
 
-          <section id="browser-builder" class="panel-card">
-            <div class="panel-card-heading"><div><p class="eyebrow">04 / APPLICATIONS</p><h2>Custom Browser Builder</h2></div><span class="tag">LIVE PREVIEW</span></div>
-            <p class="panel-help">Set a color and add shortcuts to your browser mock-up.</p>
-            <div class="browser-controls"><label>Accent<input id="browser-color" type="color" value="#f0a768" /></label><label>Layout<select id="browser-layout"><option value="grid">Tiles</option><option value="compact">Compact</option></select></label><input id="shortcut-label" type="text" maxlength="24" placeholder="Shortcut name" aria-label="Shortcut name" /><input id="shortcut-url" type="url" maxlength="300" placeholder="https://example.com" aria-label="Shortcut URL" /><button id="shortcut-add" class="button button-secondary button-small" type="button">Add shortcut</button></div>
-            <div id="browser-preview" class="browser-preview">
-              <div class="browser-chrome"><span class="window-dots"><i></i><i></i><i></i></span><span class="browser-address">Search or enter an address</span><span>＋</span></div>
-              <div class="browser-start"><div class="browser-search">Search the web <span>⌕</span></div><div id="shortcut-list" class="shortcut-list"></div></div>
-            </div>
-            <div class="card-actions"><button id="browser-save" class="button button-secondary button-small" type="button">Save</button><button id="browser-download" class="button button-secondary button-small" type="button">Download JSON</button></div>
-            <p id="browser-status" class="status-message" aria-live="polite"></p>
+          <section id="browser-builder" class="panel-card designer-launch designer-launch-browser">
+            <div class="designer-launch-top"><div class="designer-launch-icon">⌘</div><span class="tag">FULL-SCREEN TOOL</span></div>
+            <p class="eyebrow">04 / APPLICATIONS</p>
+            <h2>Custom Browser Builder</h2>
+            <p class="panel-help">Design the browser start page, choose a layout, and add shortcuts with a live preview.</p>
+            <div class="launch-preview launch-preview-browser" aria-hidden="true"><span></span><i></i><b></b><small></small></div>
+            <a class="button button-secondary button-small designer-launch-button" href="./browser-builder.html">Open Browser Builder <span aria-hidden="true">↗</span></a>
           </section>
 
           <section id="docs-manager" class="panel-card panel-card-wide">

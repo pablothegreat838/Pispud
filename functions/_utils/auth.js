@@ -78,6 +78,26 @@ export async function hasValidSession(request, env) {
   }
 }
 
+export async function servePanelPage(context) {
+  const { request, env } = context;
+  if (request.method !== "GET") {
+    return new Response("Method not allowed", { status: 405, headers: { Allow: "GET" } });
+  }
+  if (!(await hasValidSession(request, env))) {
+    return new Response(loginPage, {
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
+  const asset = await context.next();
+  const headers = new Headers(asset.headers);
+  headers.set("Cache-Control", "private, no-store");
+  return new Response(asset.body, {
+    status: asset.status,
+    statusText: asset.statusText,
+    headers,
+  });
+}
+
 export const sessionCookie = (value) =>
   `${cookieName}=${value}; Path=/; Max-Age=${sessionDuration}; HttpOnly; Secure; SameSite=Strict`;
 
