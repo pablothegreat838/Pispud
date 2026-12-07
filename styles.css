@@ -176,33 +176,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .panel-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; align-items: start; }
 .panel-card { min-width: 0; padding: 21px; border: 1px solid var(--line); border-radius: 7px; background: #171d18; scroll-margin-top: 20px; }
 .panel-card-wide { grid-column: 1 / -1; }
-.designer-launch { min-height: 256px; display: flex; flex-direction: column; background: linear-gradient(145deg, #1a211b, #171d18 72%); }
-.designer-launch-ui { --launch-accent: var(--orange); }
-.designer-launch-case { --launch-accent: var(--green); }
-.designer-launch-browser { --launch-accent: #d7ad78; }
-.designer-launch-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
-.designer-launch-icon { width: 35px; height: 35px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--launch-accent) 35%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--launch-accent) 10%, transparent); color: var(--launch-accent); font-size: 19px; }
-.designer-launch > .eyebrow { margin-bottom: 6px; color: var(--launch-accent); }
-.designer-launch h2 { margin-bottom: 8px; }
-.designer-launch .panel-help { max-width: 370px; margin-bottom: 13px; }
-.designer-launch-button { align-self: flex-start; gap: 16px; margin-top: auto; }
-.designer-launch-button span { color: var(--launch-accent); }
-.launch-preview { position: relative; height: 47px; overflow: hidden; margin: auto 0 14px; border: 1px solid #333d34; border-radius: 4px; background: #131813; }
-.launch-preview-ui { background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 12px 12px; }
-.launch-preview-ui span, .launch-preview-ui i, .launch-preview-ui b, .launch-preview-ui small { position: absolute; display: block; border-radius: 3px; }
-.launch-preview-ui span { top: 10px; left: 18%; width: 23%; height: 26px; border: 1px solid #9ac58b65; background: #9ac58b24; }
-.launch-preview-ui i { top: 14px; left: 51%; width: 17%; height: 18px; background: #eca46a; }
-.launch-preview-ui b { top: 11px; left: 73%; width: 12%; height: 24px; border: 1px solid #455047; background: #252d26; }
-.launch-preview-ui small { top: 8px; left: 9%; width: 3px; height: 30px; background: #eca46a; }
-.launch-preview-case { display: grid; place-items: center; background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 13px 13px; }
-.launch-preview-case span { width: 75px; height: 32px; border: 2px solid #d3dfcb; border-radius: 9px; background: #8fbd83; box-shadow: 0 0 22px #8fbd8330; }
-.launch-preview-case i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #eca46a; transform: translate(22px, -7px); }
-.launch-preview-browser { display: flex; align-items: center; gap: 7px; padding: 7px 10px; background: linear-gradient(120deg, #26352a, #1d281f); }
-.launch-preview-browser::before { width: 5px; height: 5px; border-radius: 50%; background: #d58765; box-shadow: 9px 0 #d6aa67, 18px 0 #87ae7a; content: ""; }
-.launch-preview-browser span { width: 42%; height: 9px; margin-left: 21px; border: 1px solid #3b473d; border-radius: 7px; background: #151a16; }
-.launch-preview-browser i, .launch-preview-browser b, .launch-preview-browser small { width: 17px; height: 17px; border: 1px solid #51634f; border-radius: 5px; background: #9ac58b2e; }
-.launch-preview-browser b { border-color: #67513a; background: #eca46a30; }
-.launch-preview-browser small { border-color: #51634f; }
 .panel-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
 .panel-card-heading .eyebrow { margin: 0 0 6px; color: var(--orange); font-size: 9px; }
 .panel-card h2 { margin: 0; font: 600 17px "Manrope", sans-serif; letter-spacing: -.3px; }
@@ -282,7 +255,6 @@ input, select, textarea { min-width: 0; border: 1px solid #39443a; border-radius
   .panel-content { padding-inline: 22px; }
   .panel-grid { grid-template-columns: 1fr; }
   .panel-card-wide { grid-column: auto; }
-  .designer-launch { min-height: 230px; }
 }
 
 @media (max-width: 640px) {
