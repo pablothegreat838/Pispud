@@ -1,5 +1,6 @@
 const storageKey = "pispud-case-draft";
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const maxWall = (item) => Math.max(1, Math.min(12, item.depth - 0.5, Math.min(item.width, item.height) * 0.45));
 const canvas = document.querySelector("#case-canvas");
 const viewport = document.querySelector("#case-viewport");
 const emptyState = document.querySelector("#case-empty");
@@ -60,17 +61,20 @@ objects.splice(0, objects.length, ...objects.filter((item) => item && typeof ite
 objects.forEach((item, index) => {
   item.id ||= `case-${index + 1}`;
   item.name ||= "Case shape";
-  if (!["rounded", "rectangle", "circle", "custom"].includes(item.shape)) item.shape = "rounded";
-  item.x = Number.isFinite(item.x) ? item.x : 30;
-  item.y = Number.isFinite(item.y) ? item.y : 30;
-  item.width = Number.isFinite(item.width) ? item.width : 80;
-  item.height = Number.isFinite(item.height) ? item.height : 60;
-  item.depth = Number.isFinite(item.depth) ? item.depth : 16;
+  if (!["rounded", "rectangle", "circle", "custom", "triangle", "hexagon", "capsule", "star"].includes(item.shape)) item.shape = "rounded";
+  item.x = Number.isFinite(item.x) ? Math.max(0, item.x) : 30;
+  item.y = Number.isFinite(item.y) ? Math.max(0, item.y) : 30;
+  item.width = Number.isFinite(item.width) ? clamp(item.width, 5, 300) : 80;
+  item.height = Number.isFinite(item.height) ? clamp(item.height, 5, 300) : 60;
+  item.depth = Number.isFinite(item.depth) ? clamp(item.depth, 3, 60) : 16;
+  item.scale = Number.isFinite(item.scale) ? clamp(item.scale, 25, 300) : 100;
   item.color = /^#[\da-f]{6}$/i.test(item.color || "") ? item.color : "#8fbd83";
   item.borderColor = /^#[\da-f]{6}$/i.test(item.borderColor || "") ? item.borderColor : "#d3dfcb";
-  item.border = Number.isFinite(item.border) ? item.border : 2;
-  item.radius = Number.isFinite(item.radius) ? item.radius : 12;
+  item.border = Number.isFinite(item.border) ? clamp(item.border, 0, 12) : 2;
+  item.radius = Number.isFinite(item.radius) ? clamp(item.radius, 0, 60) : 12;
   item.transparent = Boolean(item.transparent);
+  item.hollow = Boolean(item.hollow);
+  item.wall = Number.isFinite(item.wall) ? clamp(item.wall, 1, maxWall(item)) : Math.min(2, maxWall(item));
 });
 
 let selectedId = null;
@@ -266,6 +270,42 @@ function polygonFor(item) {
       ];
     });
   }
+  if (["triangle", "hexagon", "star"].includes(item.shape)) {
+    const sides = item.shape === "triangle" ? 3 : item.shape === "hexagon" ? 6 : 10;
+    return Array.from({ length: sides }, (_, index) => {
+      const angle = index * Math.PI * 2 / sides - Math.PI / 2;
+      const radius = item.shape === "star" && index % 2 ? 0.22 : 0.48;
+      return [
+        item.width / 2 + Math.cos(angle) * item.width * radius,
+        item.height / 2 + Math.sin(angle) * item.height * radius,
+      ];
+    });
+  }
+  if (item.shape === "capsule") {
+    const points = [];
+    if (item.width >= item.height) {
+      const radius = item.height / 2;
+      for (let index = 0; index <= 12; index += 1) {
+        const angle = -Math.PI / 2 + Math.PI * index / 12;
+        points.push([item.width - radius + Math.cos(angle) * radius, radius + Math.sin(angle) * radius]);
+      }
+      for (let index = 0; index <= 12; index += 1) {
+        const angle = Math.PI / 2 + Math.PI * index / 12;
+        points.push([radius + Math.cos(angle) * radius, radius + Math.sin(angle) * radius]);
+      }
+    } else {
+      const radius = item.width / 2;
+      for (let index = 0; index <= 12; index += 1) {
+        const angle = Math.PI * index / 12;
+        points.push([radius + Math.cos(angle) * radius, item.height - radius + Math.sin(angle) * radius]);
+      }
+      for (let index = 0; index <= 12; index += 1) {
+        const angle = Math.PI + Math.PI * index / 12;
+        points.push([radius + Math.cos(angle) * radius, radius + Math.sin(angle) * radius]);
+      }
+    }
+    return points;
+  }
   if (item.shape === "custom") {
     return [
       [item.width * .06, item.height * .32], [item.width * .3, item.height * .08],
@@ -304,10 +344,19 @@ function makeMesh(item) {
   const center = [item.width / 2, item.height / 2];
   const worldHeight = canvas.clientHeight / unitsPerMm;
   const point = ([x, y], z) => [item.x + x, worldHeight - item.y - y, z];
+  const hollow = item.hollow;
+  const wall = hollow
+    ? Math.min(Math.max(0.5, item.wall), item.depth - 0.5, Math.min(item.width, item.height) * 0.45)
+    : 0;
+  const innerOutline = hollow
+    ? outline.map(([x, y]) => [
+        center[0] + (x - center[0]) * Math.max(0.1, (item.width - wall * 2) / item.width),
+        center[1] + (y - center[1]) * Math.max(0.1, (item.height - wall * 2) / item.height),
+      ])
+    : null;
   for (let index = 0; index < outline.length; index += 1) {
     const a = outline[index];
     const b = outline[(index + 1) % outline.length];
-    triangle(positions, normals, point(center, item.depth), point(b, item.depth), point(a, item.depth), [0, 0, 1]);
     triangle(positions, normals, point(center, 0), point(a, 0), point(b, 0), [0, 0, -1]);
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
@@ -319,6 +368,24 @@ function makeMesh(item) {
     const backB = point(b, 0);
     triangle(positions, normals, frontA, frontB, backB, sideNormal);
     triangle(positions, normals, frontA, backB, backA, sideNormal);
+    if (!hollow) {
+      triangle(positions, normals, point(center, item.depth), frontB, frontA, [0, 0, 1]);
+      continue;
+    }
+
+    const innerA = innerOutline[index];
+    const innerB = innerOutline[(index + 1) % innerOutline.length];
+    triangle(positions, normals, frontA, frontB, point(innerB, item.depth), [0, 0, 1]);
+    triangle(positions, normals, frontA, point(innerB, item.depth), point(innerA, item.depth), [0, 0, 1]);
+
+    const innerTopA = point(innerA, item.depth);
+    const innerTopB = point(innerB, item.depth);
+    const innerFloorA = point(innerA, wall);
+    const innerFloorB = point(innerB, wall);
+    const innerNormal = sideNormal.map((value) => -value);
+    triangle(positions, normals, innerTopA, innerFloorB, innerTopB, innerNormal);
+    triangle(positions, normals, innerTopA, innerFloorA, innerFloorB, innerNormal);
+    triangle(positions, normals, point(center, wall), innerFloorA, innerFloorB, [0, 0, 1]);
   }
   return { positions: new Float32Array(positions), normals: new Float32Array(normals) };
 }
@@ -485,7 +552,14 @@ function renderLayers() {
     row.className = `layer-item${item.id === selectedId ? " selected" : ""}`;
     const symbol = document.createElement("span");
     symbol.className = "layer-symbol";
-    symbol.textContent = item.shape === "circle" ? "◯" : item.shape === "custom" ? "◇" : "▱";
+    symbol.textContent = ({
+      circle: "◯",
+      custom: "◇",
+      triangle: "△",
+      hexagon: "⬡",
+      capsule: "▰",
+      star: "☆",
+    })[item.shape] || "▱";
     const name = document.createElement("span");
     name.className = "layer-name";
     name.textContent = item.name;
@@ -506,6 +580,8 @@ function updateInspector() {
   document.querySelector("#case-y").value = item.y;
   document.querySelector("#case-width").value = item.width;
   document.querySelector("#case-height").value = item.height;
+  document.querySelector("#case-scale").value = item.scale;
+  document.querySelector("#case-scale-label").textContent = `${item.scale}%`;
   document.querySelector("#case-depth").value = item.depth;
   document.querySelector("#case-depth-label").textContent = `${item.depth} mm`;
   document.querySelector("#case-color").value = item.color;
@@ -516,13 +592,18 @@ function updateInspector() {
   document.querySelector("#case-border-label").textContent = `${item.border} mm`;
   document.querySelector("#case-radius").value = item.radius;
   document.querySelector("#case-radius-label").textContent = `${item.radius} mm`;
+  document.querySelector("#case-hollow").checked = item.hollow;
+  item.wall = clamp(item.wall, 1, maxWall(item));
+  document.querySelector("#case-wall").value = item.wall;
+  document.querySelector("#case-wall").max = maxWall(item);
+  document.querySelector("#case-wall-label").textContent = `${item.wall} mm`;
   document.querySelector("#case-outline").checked = item.transparent;
 }
 
 function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify({
-      version: 3,
+      version: 4,
       camera: { x: rotationX, y: rotationY },
       objects,
     }));
@@ -561,6 +642,17 @@ function canvasPoint(event) {
   const bounds = canvas.getBoundingClientRect();
   return [event.clientX - bounds.left, event.clientY - bounds.top];
 }
+
+function setZoom(nextZoom) {
+  zoom = clamp(nextZoom, 0.25, 4);
+  render();
+  document.querySelector("#zoom-label").textContent = `${Math.round(zoom * 100)}%`;
+}
+
+canvas.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  setZoom(zoom * Math.exp(-event.deltaY * 0.001));
+}, { passive: false });
 
 canvas.addEventListener("pointerdown", (event) => {
   if (event.button !== 0 || !program) return;
@@ -650,10 +742,13 @@ document.querySelectorAll("[data-add]").forEach((button) => {
       width,
       height,
       depth: 16,
+      scale: 100,
       color: "#8fbd83",
       borderColor: "#d3dfcb",
       border: 2,
       radius: 12,
+      hollow: false,
+      wall: 2,
       transparent: false,
     };
     objects.push(item);
@@ -678,6 +773,8 @@ const propertyControls = {
   "case-depth": ["depth", "number"],
   "case-border": ["border", "number"],
   "case-radius": ["radius", "number"],
+  "case-hollow": ["hollow", "checkbox"],
+  "case-wall": ["wall", "number"],
   "case-outline": ["transparent", "checkbox"],
 };
 for (const [id, [property, type]] of Object.entries(propertyControls)) {
@@ -685,18 +782,67 @@ for (const [id, [property, type]] of Object.entries(propertyControls)) {
     const item = objects.find((object) => object.id === selectedId);
     if (!item) return;
     const input = event.currentTarget;
-    item[property] = type === "number" ? Number(input.value) : type === "checkbox" ? input.checked : input.value;
+    const rawValue = type === "number" ? Number(input.value) : type === "checkbox" ? input.checked : input.value;
+    if (type === "number" && !Number.isFinite(rawValue)) return;
+    const limits = {
+      x: [0, 10000],
+      y: [0, 10000],
+      width: [5, 300],
+      height: [5, 300],
+      depth: [3, 60],
+      border: [0, 12],
+      radius: [0, 60],
+      wall: [1, maxWall(item)],
+    };
+    item[property] = type === "number" && limits[property]
+      ? clamp(rawValue, ...limits[property])
+      : rawValue;
     if (property === "shape" && item.shape === "circle") item.height = item.width = Math.min(item.width, item.height);
     if (item.shape === "circle" && property === "width") item.height = item.width;
     if (item.shape === "circle" && property === "height") item.width = item.height;
+    if (property === "width" || property === "height" || property === "depth") item.wall = clamp(item.wall, 1, maxWall(item));
+    if (property === "width" || property === "height") {
+      item.scale = 100;
+      document.querySelector("#case-scale").value = 100;
+      document.querySelector("#case-scale-label").textContent = "100%";
+    }
     if (property === "border") document.querySelector("#case-border-label").textContent = `${item.border} mm`;
     if (property === "radius") document.querySelector("#case-radius-label").textContent = `${item.radius} mm`;
     if (property === "depth") document.querySelector("#case-depth-label").textContent = `${item.depth} mm`;
+    if (property === "wall") document.querySelector("#case-wall-label").textContent = `${item.wall} mm`;
+    if (property === "width" || property === "height" || property === "depth") {
+      document.querySelector("#case-wall").max = maxWall(item);
+      document.querySelector("#case-wall").value = item.wall;
+      document.querySelector("#case-wall-label").textContent = `${item.wall} mm`;
+    }
     setDirty();
     if (property === "name") renderLayers();
-    else render();
+    else {
+      if (property === "shape") updateInspector();
+      render();
+    }
   });
 }
+
+document.querySelector("#case-scale").addEventListener("input", (event) => {
+  const item = objects.find((object) => object.id === selectedId);
+  if (!item) return;
+  const scale = clamp(Number(event.currentTarget.value), 25, 300);
+  const ratio = scale / item.scale;
+  item.width = clamp(item.width * ratio, 5, 300);
+  item.height = clamp(item.height * ratio, 5, 300);
+  if (item.shape === "circle") item.height = item.width = Math.min(item.width, item.height);
+  item.scale = scale;
+  item.wall = clamp(item.wall, 1, maxWall(item));
+  document.querySelector("#case-width").value = item.width;
+  document.querySelector("#case-height").value = item.height;
+  document.querySelector("#case-wall").max = maxWall(item);
+  document.querySelector("#case-wall").value = item.wall;
+  document.querySelector("#case-wall-label").textContent = `${item.wall} mm`;
+  document.querySelector("#case-scale-label").textContent = `${scale}%`;
+  setDirty();
+  render();
+});
 
 function setColor(property, color, pickerId, textId) {
   if (!/^#[\da-f]{6}$/i.test(color)) return;
@@ -728,29 +874,20 @@ document.querySelector('[data-action="delete"]').addEventListener("click", () =>
 document.querySelectorAll('[data-action="save"]').forEach((button) => button.addEventListener("click", save));
 document.querySelectorAll('[data-action="download"]').forEach((button) => {
   button.addEventListener("click", () => {
-    downloadDesign({ version: 3, units: "mm", camera: { x: rotationX, y: rotationY }, objects });
+    downloadDesign({ version: 4, units: "mm", camera: { x: rotationX, y: rotationY }, objects });
     showToast("3D case design exported.");
   });
 });
 document.querySelectorAll('[data-action="zoom-in"]').forEach((button) => {
-  button.addEventListener("click", () => {
-    zoom = clamp(zoom + .1, .5, 1.8);
-    render();
-    document.querySelector("#zoom-label").textContent = `${Math.round(zoom * 100)}%`;
-  });
+  button.addEventListener("click", () => setZoom(zoom * 1.15));
 });
 document.querySelectorAll('[data-action="zoom-out"]').forEach((button) => {
-  button.addEventListener("click", () => {
-    zoom = clamp(zoom - .1, .5, 1.8);
-    render();
-    document.querySelector("#zoom-label").textContent = `${Math.round(zoom * 100)}%`;
-  });
+  button.addEventListener("click", () => setZoom(zoom / 1.15));
 });
 document.querySelectorAll('[data-action="center"]').forEach((button) => {
   button.addEventListener("click", () => {
-    zoom = 1;
+    setZoom(1);
     setView("iso");
-    document.querySelector("#zoom-label").textContent = "100%";
   });
 });
 document.querySelectorAll('[data-action="preview"]').forEach((button) => {
