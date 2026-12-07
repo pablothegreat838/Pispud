@@ -15,7 +15,7 @@
       <div class="topbar-project"><span class="project-mark project-mark-green">C</span><span>PiSpud case · Concept 01</span><span class="save-indicator"><i></i> All changes saved</span></div>
       <div class="topbar-actions"><button class="tool-button tool-button-quiet" data-action="preview" type="button">◉ <span>Preview</span></button><button class="tool-button tool-button-secondary" data-action="save" type="button">Save draft</button><button class="tool-button tool-button-primary" data-action="download" type="button">Export design <span>↗</span></button></div>
     </header>
-    <main class="tool-layout">
+    <main class="tool-layout case-tool-layout">
       <aside class="tool-sidebar">
         <div class="sidebar-title"><div><span class="overline">PRODUCT DESIGN</span><h1>Case Designer</h1></div><span class="status-pip status-pip-green"></span></div>
         <section class="sidebar-section">
@@ -36,8 +36,8 @@
       </aside>
       <section class="workspace-area" aria-label="3D case design workspace">
         <div class="canvas-toolbar"><div class="breadcrumb">PiSpud case <span>/</span> <strong>3D model</strong></div><div class="case-view-tools" role="group" aria-label="3D camera view"><button class="case-view-button active" data-view="iso" type="button">3D</button><button class="case-view-button" data-view="front" type="button">Front</button><button class="case-view-button" data-view="side" type="button">Side</button><button class="case-view-button" data-view="top" type="button">Top</button></div><div class="canvas-tools"><button class="icon-button" data-action="zoom-out" aria-label="Zoom out" type="button">−</button><span id="zoom-label">100%</span><button class="icon-button" data-action="zoom-in" aria-label="Zoom in" type="button">＋</button><span class="toolbar-divider"></span><button class="icon-button" data-action="center" aria-label="Reset camera" type="button">⌖</button></div></div>
-        <div class="canvas-scroll"><div class="canvas-frame case-frame"><div class="case-grid"><div class="case-canvas" id="case-canvas"><div class="canvas-empty"><span>◇</span><strong>Start your 3D case</strong><small>Add a body shape, then drag the empty canvas to orbit</small></div></div></div></div></div>
-        <div class="workspace-status"><span>3D MODEL / MM</span><span>Drag canvas to orbit <i>·</i> Drag an object to position</span><span id="case-element-count">0 OBJECTS</span></div>
+        <div class="canvas-scroll"><div class="canvas-frame case-frame"><div class="case-grid"><div class="case-canvas" id="case-viewport"><canvas class="case-webgl" id="case-canvas" aria-label="Interactive 3D case model canvas"></canvas><div id="case-empty" class="canvas-empty"><span>◇</span><strong>Start your 3D case</strong><small>Add a body shape, then drag the empty canvas to orbit</small></div></div></div></div></div>
+        <div class="workspace-status"><span>3D MODEL / MM</span><span>Drag canvas to orbit <i>·</i> Shift-drag object to resize</span><span id="case-element-count">0 OBJECTS</span></div>
       </section>
       <aside class="inspector">
         <div class="inspector-heading"><span>OBJECT PROPERTIES</span><button class="icon-button" aria-label="More inspector options" type="button">•••</button></div>
@@ -52,6 +52,6 @@
     </main>
     <div id="tool-toast" class="tool-toast" role="status" aria-live="polite"></div>
     <div id="preview-overlay" class="preview-overlay" hidden><div class="preview-dialog"><button class="preview-close" data-action="preview-close" aria-label="Close preview" type="button">×</button><span class="overline">CASE PREVIEW</span><div id="preview-canvas" class="case-canvas preview-canvas"></div></div></div>
-    <script src="./design-tools.js" defer></script>
+    <script src="./case-designer-3d.js" defer></script>
   </body>
 </html>
