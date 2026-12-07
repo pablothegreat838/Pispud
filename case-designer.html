@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111511" />
+    <meta name="description" content="Shape and style a PiSpud case concept." />
+    <link rel="icon" type="image/svg+xml" href="./potato-icon.svg" />
+    <link rel="stylesheet" href="./design-tools.css" />
+    <title>Case Designer — PiSpud OS</title>
+  </head>
+  <body data-tool="case">
+    <header class="tool-topbar">
+      <a class="tool-brand" href="./os-panel.html" aria-label="Return to PiSpud workspace"><img src="./potato-icon.svg" alt="" /><span>PiSpud <i>/</i> Studio</span></a>
+      <div class="topbar-project"><span class="project-mark project-mark-green">C</span><span>PiSpud case · Concept 01</span><span class="save-indicator"><i></i> All changes saved</span></div>
+      <div class="topbar-actions"><button class="tool-button tool-button-quiet" data-action="preview" type="button">◉ <span>Preview</span></button><button class="tool-button tool-button-secondary" data-action="save" type="button">Save draft</button><button class="tool-button tool-button-primary" data-action="download" type="button">Export design <span>↗</span></button></div>
+    </header>
+    <main class="tool-layout">
+      <aside class="tool-sidebar">
+        <div class="sidebar-title"><div><span class="overline">PRODUCT DESIGN</span><h1>Case Designer</h1></div><span class="status-pip status-pip-green"></span></div>
+        <section class="sidebar-section">
+          <div class="section-label">ADD TO CANVAS <span>＋</span></div>
+          <div class="shape-tools">
+            <button class="shape-tool selected" data-add="rounded" type="button"><span class="shape-thumb rounded-thumb"></span><span>Rounded</span></button>
+            <button class="shape-tool" data-add="rectangle" type="button"><span class="shape-thumb rect-thumb"></span><span>Rectangle</span></button>
+            <button class="shape-tool" data-add="circle" type="button"><span class="shape-thumb circle-thumb"></span><span>Circle</span></button>
+            <button class="shape-tool" data-add="custom" type="button"><span class="shape-thumb custom-thumb"></span><span>Custom</span></button>
+          </div>
+        </section>
+        <section class="sidebar-section">
+          <div class="section-label">OBJECTS <span id="case-layer-count">0</span></div>
+          <div id="case-layer-list" class="layer-list"></div>
+          <p id="case-empty-layers" class="empty-note">Add shapes to build your case.</p>
+        </section>
+        <div class="sidebar-footer"><span class="green-dot"></span> Concept model · millimeters</div>
+      </aside>
+      <section class="workspace-area" aria-label="Case design workspace">
+        <div class="canvas-toolbar"><div class="breadcrumb">PiSpud case <span>/</span> <strong>Front view</strong></div><div class="canvas-tools"><button class="icon-button" data-action="zoom-out" aria-label="Zoom out" type="button">−</button><span id="zoom-label">100%</span><button class="icon-button" data-action="zoom-in" aria-label="Zoom in" type="button">＋</button><span class="toolbar-divider"></span><button class="icon-button" data-action="center" aria-label="Center model" type="button">⌖</button></div></div>
+        <div class="canvas-scroll"><div class="canvas-frame case-frame"><div class="case-grid"><div class="axis axis-x"></div><div class="axis axis-y"></div><div id="case-canvas" class="case-canvas"><div class="canvas-empty"><span>◇</span><strong>Start your case concept</strong><small>Add a body shape, then customize it in the inspector</small></div></div></div></div></div>
+        <div class="workspace-status"><span>FRONT VIEW / MM</span><span>Drag to position <i>·</i> Resize from the corner</span><span id="case-element-count">0 OBJECTS</span></div>
+      </section>
+      <aside class="inspector">
+        <div class="inspector-heading"><span>OBJECT PROPERTIES</span><button class="icon-button" aria-label="More inspector options" type="button">•••</button></div>
+        <div id="case-inspector-empty" class="inspector-empty"><span>◇</span><strong>Nothing selected</strong><p>Select a shape or add a new object to inspect it.</p></div>
+        <div id="case-inspector" hidden>
+          <section class="inspector-section"><div class="section-label">OBJECT</div><label class="field-label">Name<input id="case-name" type="text" maxlength="60" /></label><label class="field-label">Shape<select id="case-shape"><option value="rounded">Rounded rectangle</option><option value="rectangle">Rectangle</option><option value="circle">Circle</option><option value="custom">Custom contour</option></select></label></section>
+          <section class="inspector-section"><div class="section-label">POSITION & SIZE <span>MM</span></div><div class="field-pair"><label class="field-label">X<input id="case-x" type="number" min="0" /></label><label class="field-label">Y<input id="case-y" type="number" min="0" /></label></div><div class="field-pair"><label class="field-label">Width<input id="case-width" type="number" min="5" max="300" /></label><label class="field-label">Height<input id="case-height" type="number" min="5" max="300" /></label></div></section>
+          <section class="inspector-section"><div class="section-label">SURFACE</div><label class="field-label">Fill color<div class="color-field"><input id="case-color" type="color" /><input id="case-hex" type="text" maxlength="7" /></div></label><label class="field-label">Border color<div class="color-field"><input id="case-border-color" type="color" /><input id="case-border-hex" type="text" maxlength="7" /></div></label><label class="field-label">Border width <span id="case-border-label" class="field-value">2 mm</span><input id="case-border" type="range" min="0" max="12" value="2" /></label><label class="field-label">Corner radius <span id="case-radius-label" class="field-value">12 mm</span><input id="case-radius" type="range" min="0" max="60" value="12" /></label><label class="field-label check-field"><input id="case-outline" type="checkbox" /> Transparent fill</label></section>
+          <button class="delete-button" data-action="delete" type="button">⌫ <span>Delete object</span></button>
+        </div>
+      </aside>
+    </main>
+    <div id="tool-toast" class="tool-toast" role="status" aria-live="polite"></div>
+    <div id="preview-overlay" class="preview-overlay" hidden><div class="preview-dialog"><button class="preview-close" data-action="preview-close" aria-label="Close preview" type="button">×</button><span class="overline">CASE PREVIEW</span><div id="preview-canvas" class="case-canvas preview-canvas"></div></div></div>
+    <script src="./design-tools.js" defer></script>
+  </body>
+</html>

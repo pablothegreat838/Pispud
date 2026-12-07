@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111511" />
+    <meta name="description" content="Design and preview PiSpud OS interface layouts." />
+    <link rel="icon" type="image/svg+xml" href="./potato-icon.svg" />
+    <link rel="stylesheet" href="./design-tools.css" />
+    <title>UI Designer — PiSpud OS</title>
+  </head>
+  <body data-tool="ui">
+    <header class="tool-topbar">
+      <a class="tool-brand" href="./os-panel.html" aria-label="Return to PiSpud workspace"><img src="./potato-icon.svg" alt="" /><span>PiSpud <i>/</i> Studio</span></a>
+      <div class="topbar-project"><span class="project-mark">P</span><span>Desktop concept</span><span class="save-indicator"><i></i> All changes saved</span></div>
+      <div class="topbar-actions"><button class="tool-button tool-button-quiet" data-action="preview" type="button">◉ <span>Preview</span></button><button class="tool-button tool-button-secondary" data-action="save" type="button">Save draft</button><button class="tool-button tool-button-primary" data-action="download" type="button">Export design <span>↗</span></button></div>
+    </header>
+    <main class="tool-layout">
+      <aside class="tool-sidebar">
+        <div class="sidebar-title"><div><span class="overline">INTERFACE DESIGN</span><h1>OS UI Designer</h1></div><span class="status-pip"></span></div>
+        <section class="sidebar-section">
+          <div class="section-label">INSERT ELEMENT <span>＋</span></div>
+          <div class="tool-grid">
+            <button class="insert-tool" data-add="text" type="button"><span class="insert-icon">T</span><span>Text</span></button>
+            <button class="insert-tool" data-add="button" type="button"><span class="insert-icon button-glyph">▰</span><span>Button</span></button>
+            <button class="insert-tool" data-add="shape" type="button"><span class="insert-icon shape-glyph">◯</span><span>Shape</span></button>
+            <button class="insert-tool" data-add="card" type="button"><span class="insert-icon card-glyph">▤</span><span>Card</span></button>
+          </div>
+        </section>
+        <section class="sidebar-section layers-section">
+          <div class="section-label">LAYERS <span id="layer-count">0</span></div>
+          <div id="layer-list" class="layer-list"></div>
+          <p id="empty-layers" class="empty-note">Your layers will appear here.</p>
+        </section>
+        <div class="sidebar-footer"><span class="green-dot"></span> Local design file</div>
+      </aside>
+      <section class="workspace-area" aria-label="Design workspace">
+        <div class="canvas-toolbar"><div class="breadcrumb">Desktop <span>/</span> <strong>Canvas</strong></div><div class="canvas-tools"><button class="icon-button" data-action="zoom-out" aria-label="Zoom out" type="button">−</button><span id="zoom-label">100%</span><button class="icon-button" data-action="zoom-in" aria-label="Zoom in" type="button">＋</button><span class="toolbar-divider"></span><button class="icon-button" data-action="center" aria-label="Center canvas" type="button">⌖</button></div></div>
+        <div class="canvas-scroll"><div class="canvas-frame"><div id="ui-canvas" class="ui-canvas"><div class="canvas-empty"><span>✳</span><strong>Your canvas is ready</strong><small>Add an element from the left to get started</small></div></div></div></div>
+        <div class="workspace-status"><span>DESKTOP / 1440 × 900</span><span>Drag to move <i>·</i> Resize from the corner</span><span id="element-count">0 ELEMENTS</span></div>
+      </section>
+      <aside class="inspector">
+        <div class="inspector-heading"><span>INSPECTOR</span><button class="icon-button" aria-label="More inspector options" type="button">•••</button></div>
+        <div id="inspector-empty" class="inspector-empty"><span>◇</span><strong>Nothing selected</strong><p>Select an element on the canvas to edit its properties.</p></div>
+        <div id="ui-inspector" hidden>
+          <section class="inspector-section"><div class="section-label">CONTENT</div><label class="field-label">Name<input id="ui-name" type="text" maxlength="60" /></label><label class="field-label">Text<input id="ui-text" type="text" maxlength="100" /></label></section>
+          <section class="inspector-section"><div class="section-label">POSITION & SIZE</div><div class="field-pair"><label class="field-label">X<input id="ui-x" type="number" min="0" /></label><label class="field-label">Y<input id="ui-y" type="number" min="0" /></label></div><div class="field-pair"><label class="field-label">Width<input id="ui-width" type="number" min="28" /></label><label class="field-label">Height<input id="ui-height" type="number" min="24" /></label></div></section>
+          <section class="inspector-section"><div class="section-label">APPEARANCE</div><label class="field-label">Fill<div class="color-field"><input id="ui-color" type="color" /><input id="ui-hex" type="text" maxlength="7" /></div></label><label class="field-label">Corner radius<select id="ui-radius"><option value="0">Square</option><option value="8">Soft</option><option value="18">Rounded</option><option value="999">Pill</option></select></label><label class="field-label">Opacity <span id="ui-opacity-label" class="field-value">100%</span><input id="ui-opacity" type="range" min="10" max="100" value="100" /></label></section>
+          <button class="delete-button" data-action="delete" type="button">⌫ <span>Delete element</span></button>
+        </div>
+      </aside>
+    </main>
+    <div id="tool-toast" class="tool-toast" role="status" aria-live="polite"></div>
+    <div id="preview-overlay" class="preview-overlay" hidden><div class="preview-dialog"><button class="preview-close" data-action="preview-close" aria-label="Close preview" type="button">×</button><span class="overline">LIVE PREVIEW</span><div id="preview-canvas" class="ui-canvas preview-canvas"></div></div></div>
+    <script src="./design-tools.js" defer></script>
+  </body>
+</html>

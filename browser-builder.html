@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111511" />
+    <meta name="description" content="Build and preview a PiSpud browser concept." />
+    <link rel="icon" type="image/svg+xml" href="./potato-icon.svg" />
+    <link rel="stylesheet" href="./design-tools.css" />
+    <title>Browser Builder — PiSpud OS</title>
+  </head>
+  <body data-tool="browser">
+    <header class="tool-topbar">
+      <a class="tool-brand" href="./os-panel.html" aria-label="Return to PiSpud workspace"><img src="./potato-icon.svg" alt="" /><span>PiSpud <i>/</i> Studio</span></a>
+      <div class="topbar-project"><span class="project-mark project-mark-orange">B</span><span>Spud Browser · New concept</span><span class="save-indicator"><i></i> All changes saved</span></div>
+      <div class="topbar-actions"><button class="tool-button tool-button-quiet" data-action="preview" type="button">◉ <span>Preview</span></button><button class="tool-button tool-button-secondary" data-action="save" type="button">Save draft</button><button class="tool-button tool-button-primary" data-action="download" type="button">Export design <span>↗</span></button></div>
+    </header>
+    <main class="tool-layout">
+      <aside class="tool-sidebar browser-sidebar">
+        <div class="sidebar-title"><div><span class="overline">APPLICATION DESIGN</span><h1>Browser Builder</h1></div><span class="status-pip"></span></div>
+        <section class="sidebar-section">
+          <div class="section-label">LAYOUT STYLE</div>
+          <div class="layout-options"><button class="layout-option selected" data-layout="tiles" type="button"><span class="layout-glyph tiles-glyph"><i></i><i></i><i></i><i></i></span><span>Tile grid</span></button><button class="layout-option" data-layout="list" type="button"><span class="layout-glyph list-glyph"><i></i><i></i><i></i></span><span>Compact list</span></button><button class="layout-option" data-layout="focus" type="button"><span class="layout-glyph focus-glyph"><i></i></span><span>Focused</span></button></div>
+        </section>
+        <section class="sidebar-section">
+          <div class="section-label">BROWSER CHROME</div>
+          <label class="field-label">Browser name<input id="browser-name" type="text" maxlength="28" value="Spud Browser" /></label>
+          <label class="field-label">Accent color<div class="color-field"><input id="browser-color" type="color" value="#f0a768" /><input id="browser-hex" type="text" maxlength="7" value="#f0a768" /></div></label>
+          <label class="field-label">Window style<select id="browser-style"><option value="soft">Soft</option><option value="sharp">Minimal</option><option value="pill">Rounded</option></select></label>
+          <label class="field-label">Start page title<input id="browser-title" type="text" maxlength="50" value="A fresh start." /></label>
+        </section>
+        <section class="sidebar-section">
+          <div class="section-label">SHORTCUTS <span id="browser-shortcut-count">0</span></div>
+          <label class="field-label">Shortcut name<input id="shortcut-name" type="text" maxlength="24" placeholder="e.g. Search" /></label>
+          <label class="field-label">Destination<input id="shortcut-url" type="url" maxlength="300" placeholder="https://example.com" /></label>
+          <button class="tool-button tool-button-secondary add-shortcut" data-action="add-shortcut" type="button">＋ Add shortcut</button>
+          <div id="shortcut-layers" class="shortcut-layers"></div>
+        </section>
+        <div class="sidebar-footer"><span class="green-dot"></span> Live browser preview</div>
+      </aside>
+      <section class="workspace-area browser-workspace" aria-label="Browser preview workspace">
+        <div class="canvas-toolbar"><div class="breadcrumb">Spud Browser <span>/</span> <strong>Start page</strong></div><div class="canvas-tools"><button class="icon-button" data-action="zoom-out" aria-label="Zoom out" type="button">−</button><span id="zoom-label">100%</span><button class="icon-button" data-action="zoom-in" aria-label="Zoom in" type="button">＋</button><span class="toolbar-divider"></span><button class="icon-button" data-action="center" aria-label="Fit preview" type="button">⌖</button></div></div>
+        <div class="canvas-scroll browser-preview-scroll"><div id="browser-canvas" class="browser-canvas style-soft">
+          <div class="browser-window-bar"><span class="browser-dots"><i></i><i></i><i></i></span><div class="browser-tab"><span class="tab-favicon">✳</span><span id="tab-name">Spud Browser</span><span class="tab-close">×</span></div><span class="new-tab">＋</span></div>
+          <div class="browser-navigation"><button aria-label="Back" type="button">←</button><button aria-label="Forward" type="button">→</button><button aria-label="Refresh" type="button">⟳</button><div class="address-bar"><span>⌕</span><span>Search or enter an address</span><span>☆</span></div><button aria-label="More options" type="button">•••</button></div>
+          <div class="browser-page"><div class="browser-page-content"><span class="browser-kicker"><i></i> YOUR SPACE ON THE WEB</span><h2 id="browser-page-title">A fresh start.</h2><p>Where would you like to go today?</p><div class="browser-search"><span>⌕</span><span>Search the web or enter a URL</span><kbd>↵</kbd></div><div id="browser-shortcuts" class="browser-shortcuts tiles-layout"></div><div class="browser-footer"><img src="./potato-icon.svg" alt="" /> A little different. Still growing.</div></div></div>
+        </div></div>
+        <div class="workspace-status"><span>START PAGE / LIVE PREVIEW</span><span>Changes appear instantly</span><span id="browser-status">0 SHORTCUTS</span></div>
+      </section>
+      <aside class="inspector browser-inspector">
+        <div class="inspector-heading"><span>DESIGN NOTES</span><span class="tag">PREVIEW</span></div>
+        <div class="browser-note-icon">⌘</div>
+        <h2 class="notes-heading">Make it yours.</h2>
+        <p class="notes-copy">Your browser concept updates as you make changes. Try a layout, add a few shortcuts, and choose an accent that feels right.</p>
+        <div class="inspector-section"><div class="section-label">QUICK TIPS</div><div class="tip"><span>01</span><p>Use a short name so your shortcut tiles stay tidy.</p></div><div class="tip"><span>02</span><p>Choose an HTTPS destination for each link.</p></div><div class="tip"><span>03</span><p>Export your design as JSON to keep a copy.</p></div></div>
+        <div class="browser-disclaimer">Concept preview only<br />No browsing engine included</div>
+      </aside>
+    </main>
+    <div id="tool-toast" class="tool-toast" role="status" aria-live="polite"></div>
+    <div id="preview-overlay" class="preview-overlay" hidden><div class="preview-dialog browser-dialog"><button class="preview-close" data-action="preview-close" aria-label="Close preview" type="button">×</button><span class="overline">LIVE BROWSER PREVIEW</span><div id="preview-browser"></div></div></div>
+    <script src="./design-tools.js" defer></script>
+  </body>
+</html>
