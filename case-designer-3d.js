@@ -50,8 +50,8 @@ const objects = Array.isArray(draft)
           width: Number(draft.width),
           height: Number(draft.height),
           depth: 16,
-          color: draft.color || "#8fbd83",
-          borderColor: "#d3dfcb",
+          color: draft.color || "#7cc6f5",
+          borderColor: "#9bc8ff",
           border: 2,
           radius: 12,
         }]
@@ -71,8 +71,8 @@ objects.forEach((item, index) => {
   item.rotationY = Number.isFinite(item.rotationY) ? clamp(item.rotationY, -360, 360) : 0;
   item.rotationZ = Number.isFinite(item.rotationZ) ? clamp(item.rotationZ, -360, 360) : 0;
   delete item.scale;
-  item.color = /^#[\da-f]{6}$/i.test(item.color || "") ? item.color : "#8fbd83";
-  item.borderColor = /^#[\da-f]{6}$/i.test(item.borderColor || "") ? item.borderColor : "#d3dfcb";
+  item.color = /^#[\da-f]{6}$/i.test(item.color || "") ? item.color : "#7cc6f5";
+  item.borderColor = /^#[\da-f]{6}$/i.test(item.borderColor || "") ? item.borderColor : "#9bc8ff";
   item.border = Number.isFinite(item.border) ? clamp(item.border, 0, 12) : 2;
   item.radius = Number.isFinite(item.radius) ? clamp(item.radius, 0, 60) : 12;
   item.transparent = Boolean(item.transparent);
@@ -491,7 +491,7 @@ function drawSelection(item) {
   const normal = rotateVector(item, 0, 0, 1);
   const normals = new Float32Array(positions.length);
   for (let index = 0; index < normals.length; index += 3) normals.set(normal, index);
-  bindMesh({ positions, normals }, hexColor("#f0a768"));
+  bindMesh({ positions, normals }, hexColor("#68aaff"));
   gl.drawArrays(gl.LINES, 0, positions.length / 3);
 }
 
@@ -839,8 +839,8 @@ document.querySelectorAll("[data-add]").forEach((button) => {
       rotationX: 0,
       rotationY: 0,
       rotationZ: 0,
-      color: "#8fbd83",
-      borderColor: "#d3dfcb",
+      color: "#7cc6f5",
+      borderColor: "#9bc8ff",
       border: 2,
       radius: 12,
       hollow: false,

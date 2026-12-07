@@ -142,7 +142,12 @@ function initUiDesigner() {
     document.querySelector("#ui-y").value = Math.round(item.y);
     document.querySelector("#ui-width").value = Math.round(item.width);
     document.querySelector("#ui-height").value = Math.round(item.height);
+    document.querySelector("#ui-width").min = item.type === "shape" && item.shape === "line" ? 1 : 28;
+    document.querySelector("#ui-height").min = item.type === "shape" && item.shape === "line" ? 1 : 24;
     document.querySelector("#ui-rotation").value = item.rotation ?? 0;
+    document.querySelector("#ui-shape-field").hidden = item.type !== "shape";
+    document.querySelector("#ui-shape").value = item.shape ?? "rounded";
+    document.querySelector("#ui-radius-field").hidden = item.type === "shape" && item.shape !== "rounded";
     document.querySelector("#ui-color").value = item.color;
     document.querySelector("#ui-hex").value = item.color;
     document.querySelector("#ui-radius").value = String(item.radius ?? 8);
@@ -162,7 +167,14 @@ function initUiDesigner() {
       row.className = `layer-item${item.id === selectedId ? " selected" : ""}`;
       const symbol = document.createElement("span");
       symbol.className = "layer-symbol";
-      symbol.textContent = item.type === "text" ? "T" : item.type === "button" ? "▰" : item.type === "card" ? "▤" : "◯";
+      symbol.textContent = item.type === "text" ? "T" : item.type === "button" ? "▰" : item.type === "card" ? "▤" : ({
+        circle: "◯",
+        triangle: "△",
+        hexagon: "⬡",
+        star: "☆",
+        diamond: "◇",
+        line: "━",
+      })[item.shape] || "▱";
       const name = document.createElement("span");
       name.className = "layer-name";
       name.textContent = item.name;
@@ -177,7 +189,7 @@ function initUiDesigner() {
     canvas.querySelector(".canvas-empty").hidden = elements.length > 0;
     for (const item of elements) {
       const node = document.createElement("div");
-      node.className = `design-node node-${item.type}${item.id === selectedId ? " selected" : ""}`;
+      node.className = `design-node node-${item.type}${item.type === "shape" ? ` ui-shape-${item.shape || "rounded"}` : ""}${item.id === selectedId ? " selected" : ""}`;
       node.dataset.id = item.id;
       node.style.left = `${item.x}px`;
       node.style.top = `${item.y}px`;
@@ -185,11 +197,11 @@ function initUiDesigner() {
       node.style.height = `${item.height}px`;
       node.style.transform = `rotate(${item.rotation ?? 0}deg)`;
       node.style.opacity = String((item.opacity ?? 100) / 100);
-      node.style.borderRadius = `${item.radius ?? 8}px`;
+      if (item.type !== "shape" || item.shape === "rounded") node.style.borderRadius = `${item.radius ?? 8}px`;
       if (item.type === "shape") node.style.backgroundColor = item.color;
       if (item.type === "button") {
         node.style.backgroundColor = item.color;
-        node.style.color = item.textColor || "#21180f";
+        node.style.color = item.textColor || "#071426";
       }
       if (item.type === "text") {
         node.style.color = item.color;
@@ -246,8 +258,9 @@ function initUiDesigner() {
           const bottom = pointerAction.y + pointerAction.height;
           const maxWidth = signs[0] < 0 ? right : canvas.clientWidth - pointerAction.x;
           const maxHeight = signs[1] < 0 ? bottom : canvas.clientHeight - pointerAction.y;
+          const minHeight = item.type === "shape" && item.shape === "line" ? 1 : 24;
           item.width = Math.round(clamp(pointerAction.width + dx * signs[0], 28, Math.max(28, maxWidth)));
-          item.height = Math.round(clamp(pointerAction.height + dy * signs[1], 24, Math.max(24, maxHeight)));
+          item.height = Math.round(clamp(pointerAction.height + dy * signs[1], minHeight, Math.max(minHeight, maxHeight)));
           const centerDx = (pointerAction.width - item.width) / 2;
           const centerDy = (pointerAction.height - item.height) / 2;
           const anchorDx = -signs[0] * centerDx;
@@ -301,13 +314,24 @@ function initUiDesigner() {
     applyZoom(zoom * Math.exp(-event.deltaY * 0.001));
   }, { passive: false });
 
-  function add(type) {
-    const defaults = {
-      text: { label: "Heading", width: 180, height: 42, color: "#edece5", radius: 0 },
-      button: { label: "Get started", width: 130, height: 42, color: "#eca46a", radius: 8 },
-      shape: { label: "", width: 90, height: 70, color: "#9ac58b", radius: 14 },
-      card: { label: "Card title", width: 180, height: 112, color: "#9ac58b", radius: 9 },
-    }[type];
+  function add(type, shapeVariant) {
+    const shapeDefaults = {
+      rounded: { label: "", width: 90, height: 70, color: "#7cc6f5", radius: 14 },
+      rectangle: { label: "", width: 90, height: 70, color: "#7cc6f5", radius: 0 },
+      circle: { label: "", width: 72, height: 72, color: "#7cc6f5", radius: 36 },
+      triangle: { label: "", width: 90, height: 78, color: "#7cc6f5", radius: 0 },
+      hexagon: { label: "", width: 94, height: 78, color: "#7cc6f5", radius: 0 },
+      star: { label: "", width: 82, height: 82, color: "#68aaff", radius: 0 },
+      diamond: { label: "", width: 82, height: 82, color: "#7cc6f5", radius: 0 },
+      line: { label: "", width: 120, height: 4, color: "#68aaff", radius: 0 },
+    };
+    const defaultsByType = {
+      text: { label: "Heading", width: 180, height: 42, color: "#e6eefb", radius: 0 },
+      button: { label: "Get started", width: 130, height: 42, color: "#68aaff", radius: 8 },
+      card: { label: "Card title", width: 180, height: 112, color: "#7cc6f5", radius: 9 },
+    };
+    const shape = shapeVariant || "rounded";
+    const defaults = type === "shape" ? shapeDefaults[shape] : defaultsByType[type];
     if (!defaults) return;
     const item = {
       id: `ui-${Date.now()}-${nextId++}`,
@@ -319,14 +343,20 @@ function initUiDesigner() {
       rotation: 0,
       ...defaults,
     };
+    if (type === "shape") item.shape = shape;
     elements.push(item);
     selectedId = item.id;
+    if (type === "shape") {
+      document.querySelectorAll(".shape-tool").forEach((button) => {
+        button.classList.toggle("selected", button.dataset.shape === shape);
+      });
+    }
     setSavedIndicator();
     render();
   }
 
   document.querySelectorAll("[data-add]").forEach((button) => {
-    button.addEventListener("click", () => add(button.dataset.add));
+    button.addEventListener("click", () => add(button.dataset.add, button.dataset.shape));
   });
   const bindings = {
     "ui-name": ["name", "text"],
@@ -336,6 +366,7 @@ function initUiDesigner() {
     "ui-width": ["width", "number"],
     "ui-height": ["height", "number"],
     "ui-rotation": ["rotation", "number"],
+    "ui-shape": ["shape", "text"],
     "ui-radius": ["radius", "number"],
     "ui-opacity": ["opacity", "number"],
   };
@@ -346,11 +377,15 @@ function initUiDesigner() {
       if (!item) return;
       const value = inputType === "number" ? Number(input.value) : input.value;
       if (inputType === "number" && !Number.isFinite(value)) return;
+      const previousShape = item.shape;
       const limits = {
         x: [0, Math.max(0, canvas.clientWidth - item.width)],
         y: [0, Math.max(0, canvas.clientHeight - item.height)],
         width: [28, Math.max(28, canvas.clientWidth - item.x)],
-        height: [24, Math.max(24, canvas.clientHeight - item.y)],
+        height: [
+          item.type === "shape" && item.shape === "line" ? 1 : 24,
+          Math.max(item.type === "shape" && item.shape === "line" ? 1 : 24, canvas.clientHeight - item.y),
+        ],
         rotation: [-360, 360],
         radius: [0, 999],
         opacity: [10, 100],
@@ -358,6 +393,10 @@ function initUiDesigner() {
       item[property] = inputType === "number" && limits[property]
         ? Math.round(clamp(value, ...limits[property]))
         : value;
+      if (property === "shape" && item.type === "shape") {
+        if (item.shape === "line") item.height = 4;
+        else if (previousShape === "line") item.height = 70;
+      }
       if (property === "opacity") document.querySelector("#ui-opacity-label").textContent = `${item.opacity}%`;
       setSavedIndicator();
       if (property === "name") renderLayers();
@@ -416,7 +455,8 @@ function initUiDesigner() {
     if (!Number.isFinite(item.height)) item.height = 40;
     if (!Number.isFinite(item.rotation)) item.rotation = 0;
     item.rotation = clamp(item.rotation, -360, 360);
-    if (!item.color || !/^#[\da-f]{6}$/i.test(item.color)) item.color = "#eca46a";
+    if (item.type === "shape" && !["rounded", "rectangle", "circle", "triangle", "hexagon", "star", "diamond", "line"].includes(item.shape)) item.shape = "rounded";
+    if (!item.color || !/^#[\da-f]{6}$/i.test(item.color)) item.color = "#68aaff";
     if (typeof item.label !== "string") item.label = "Element";
   });
   render();
@@ -438,8 +478,8 @@ function initCaseDesigner() {
         y: 30,
         width: Number(oldDraft.width),
         height: Number(oldDraft.height),
-        color: oldDraft.color || "#8fbd83",
-        borderColor: "#d3dfcb",
+        color: oldDraft.color || "#7cc6f5",
+        borderColor: "#9bc8ff",
         border: 2,
         radius: 12,
         transparent: false,
@@ -674,8 +714,8 @@ function initCaseDesigner() {
       width,
       height,
       depth: 16,
-      color: "#8fbd83",
-      borderColor: "#d3dfcb",
+      color: "#7cc6f5",
+      borderColor: "#9bc8ff",
       border: 2,
       radius: 12,
       transparent: false,
@@ -790,8 +830,8 @@ function initCaseDesigner() {
     item.width = Number.isFinite(item.width) ? item.width : 80;
     item.height = Number.isFinite(item.height) ? item.height : 60;
     item.depth = Number.isFinite(item.depth) ? item.depth : 16;
-    item.color ||= "#8fbd83";
-    item.borderColor ||= "#d3dfcb";
+    item.color ||= "#7cc6f5";
+    item.borderColor ||= "#9bc8ff";
     item.border = Number.isFinite(item.border) ? item.border : 2;
     item.radius = Number.isFinite(item.radius) ? item.radius : 12;
     item.transparent = Boolean(item.transparent);
@@ -805,7 +845,7 @@ function initBrowserBuilder() {
   const saved = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   const design = {
     name: typeof saved.name === "string" ? saved.name : "Spud Browser",
-    color: /^#[\da-f]{6}$/i.test(saved.color || "") ? saved.color : "#f0a768",
+    color: /^#[\da-f]{6}$/i.test(saved.color || "") ? saved.color : "#68aaff",
     style: ["soft", "sharp", "pill"].includes(saved.style) ? saved.style : "soft",
     title: typeof saved.title === "string" ? saved.title : "A fresh start.",
     layout: ["tiles", "list", "focus"].includes(saved.layout) ? saved.layout : "tiles",

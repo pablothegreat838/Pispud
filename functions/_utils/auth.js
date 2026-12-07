@@ -95,7 +95,7 @@ export function isSameOrigin(request) {
 }
 
 export const loginPage = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111511"><link rel="icon" type="image/svg+xml" href="./potato-icon.svg"><link rel="stylesheet" href="./styles.css"><title>Sign in — PiSpud</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a1020"><link rel="icon" type="image/svg+xml" href="./potato-icon.svg"><link rel="stylesheet" href="./styles.css"><title>Sign in — PiSpud</title></head>
 <body class="login-page"><main class="login-card"><a class="login-brand" href="./"><img src="./potato-icon.svg" alt="">PiSpud OS</a><p class="eyebrow">PRIVATE WORKSPACE</p><h1>Welcome back.</h1><p>Enter your access password to open the PiSpud control panel.</p><form id="login-form"><label for="password">Password<input id="password" name="password" type="password" autocomplete="current-password" required autofocus></label><button class="button button-primary" type="submit">Unlock control panel <span aria-hidden="true">→</span></button><p id="login-error" class="login-error" aria-live="polite"></p></form></main>
 <script>
 document.querySelector("#login-form").addEventListener("submit", async (event) => {
