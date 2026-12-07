@@ -55,12 +55,16 @@ function setZoom(current, delta) {
   const canvas = document.querySelector(
     tool === "ui" ? "#ui-canvas" : tool === "case" ? "#case-canvas" : "#browser-canvas",
   );
-  canvas.style.transform = `scale(${zoom})`;
-  canvas.dataset.zoom = String(zoom);
+  if (tool === "case") {
+    canvas.style.setProperty("--case-zoom", String(zoom));
+  } else {
+    canvas.style.transform = `scale(${zoom})`;
+    canvas.dataset.zoom = String(zoom);
+  }
   return zoom;
 }
 
-function bindCommonActions(save, exportFile, preview) {
+function bindCommonActions(save, exportFile, preview, onZoom) {
   let zoom = 1;
   document.querySelectorAll('[data-action="save"]').forEach((button) => {
     button.addEventListener("click", save);
@@ -84,17 +88,20 @@ function bindCommonActions(save, exportFile, preview) {
   });
   document.querySelectorAll('[data-action="zoom-in"]').forEach((button) => {
     button.addEventListener("click", () => {
-      zoom = setZoom(zoom, 0.1);
+      if (onZoom) onZoom(0.1);
+      else zoom = setZoom(zoom, 0.1);
     });
   });
   document.querySelectorAll('[data-action="zoom-out"]').forEach((button) => {
     button.addEventListener("click", () => {
-      zoom = setZoom(zoom, -0.1);
+      if (onZoom) onZoom(-0.1);
+      else zoom = setZoom(zoom, -0.1);
     });
   });
   document.querySelectorAll('[data-action="center"]').forEach((button) => {
     button.addEventListener("click", () => {
-      zoom = setZoom(1, 0);
+      if (onZoom) onZoom(0);
+      else zoom = setZoom(1, 0);
       toast("Canvas fitted to workspace.");
     });
   });
@@ -373,9 +380,11 @@ function initUiDesigner() {
 function initCaseDesigner() {
   const canvas = document.querySelector("#case-canvas");
   const oldDraft = readDraft(storageKeys.case, null);
-  const objects = Array.isArray(oldDraft)
+  const savedObjects = Array.isArray(oldDraft)
     ? oldDraft.filter((item) => item && typeof item === "object" && !Array.isArray(item))
-    : oldDraft && Number.isFinite(oldDraft.width)
+    : Array.isArray(oldDraft?.objects)
+      ? oldDraft.objects.filter((item) => item && typeof item === "object" && !Array.isArray(item))
+      : oldDraft && Number.isFinite(oldDraft.width)
     ? [{
         id: "case-migrated-1",
         name: "Case body",
@@ -391,16 +400,24 @@ function initCaseDesigner() {
         transparent: false,
       }]
     : [];
+  const objects = savedObjects;
   let selectedId = null;
   let pointerAction = null;
+  let orbitAction = null;
   let zoom = 1;
+  let rotationX = Number.isFinite(oldDraft?.camera?.x) ? oldDraft.camera.x : -24;
+  let rotationY = Number.isFinite(oldDraft?.camera?.y) ? oldDraft.camera.y : 32;
   const pxPerMm = 2.5;
   const selected = () => objects.find((item) => item.id === selectedId);
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
   function save() {
     try {
-      localStorage.setItem(storageKeys.case, JSON.stringify(objects));
+      localStorage.setItem(storageKeys.case, JSON.stringify({
+        version: 2,
+        camera: { x: rotationX, y: rotationY },
+        objects,
+      }));
       savedIndicator();
       toast("Case concept saved in this browser.");
     } catch (error) {
@@ -420,6 +437,8 @@ function initCaseDesigner() {
     document.querySelector("#case-y").value = item.y;
     document.querySelector("#case-width").value = item.width;
     document.querySelector("#case-height").value = item.height;
+    document.querySelector("#case-depth").value = item.depth;
+    document.querySelector("#case-depth-label").textContent = `${item.depth} mm`;
     document.querySelector("#case-color").value = item.color;
     document.querySelector("#case-hex").value = item.color;
     document.querySelector("#case-border-color").value = item.borderColor;
@@ -466,10 +485,18 @@ function initCaseDesigner() {
       node.style.top = `${item.y * pxPerMm}px`;
       node.style.width = `${item.width * pxPerMm}px`;
       node.style.height = `${item.height * pxPerMm}px`;
-      node.style.backgroundColor = item.color;
-      node.style.border = `${Math.max(0, item.border * pxPerMm / 2.5)}px solid ${item.borderColor}`;
-      node.style.borderRadius = item.shape === "rounded" ? `${item.radius * pxPerMm / 2.5}px` : "";
-      node.style.setProperty("--node-border-color", item.borderColor);
+      node.style.setProperty("--case-width", `${item.width * pxPerMm}px`);
+      node.style.setProperty("--case-height", `${item.height * pxPerMm}px`);
+      node.style.setProperty("--case-depth", `${item.depth * pxPerMm}px`);
+      node.style.setProperty("--case-color", item.color);
+      node.style.setProperty("--case-border-color", item.borderColor);
+      node.style.setProperty("--case-border", `${Math.max(0, item.border * pxPerMm / 2.5)}px`);
+      node.style.setProperty("--case-radius", `${item.shape === "rounded" ? item.radius * pxPerMm / 2.5 : 0}px`);
+      for (const faceName of ["back", "left", "right", "top", "bottom", "front"]) {
+        const face = document.createElement("span");
+        face.className = `case-face case-${faceName}`;
+        node.append(face);
+      }
       const handle = document.createElement("span");
       handle.className = "resize-handle";
       handle.setAttribute("aria-label", "Resize object");
@@ -527,6 +554,57 @@ function initCaseDesigner() {
     updateInspector();
   }
 
+  function updateCamera() {
+    canvas.style.setProperty("--case-rot-x", `${rotationX}deg`);
+    canvas.style.setProperty("--case-rot-y", `${rotationY}deg`);
+    document.querySelectorAll("[data-view]").forEach((button) => {
+      button.classList.toggle("active", button.dataset.view === activeView);
+    });
+  }
+
+  let activeView = "iso";
+  function setView(view) {
+    const views = {
+      iso: [-24, 32],
+      front: [0, 0],
+      side: [0, 90],
+      top: [-89, 0],
+    };
+    if (!views[view]) return;
+    [rotationX, rotationY] = views[view];
+    activeView = view;
+    updateCamera();
+    setSavedIndicator();
+  }
+
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.target !== canvas || event.button !== 0) return;
+    orbitAction = { x: event.clientX, y: event.clientY, rotationX, rotationY };
+    canvas.classList.add("orbiting");
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!orbitAction || !(event.buttons & 1)) return;
+    const dx = event.clientX - orbitAction.x;
+    const dy = event.clientY - orbitAction.y;
+    rotationX = clamp(orbitAction.rotationX - dy * 0.45, -88, 88);
+    rotationY = orbitAction.rotationY + dx * 0.45;
+    activeView = "";
+    updateCamera();
+  });
+  canvas.addEventListener("pointerup", () => {
+    if (orbitAction) setSavedIndicator();
+    orbitAction = null;
+    canvas.classList.remove("orbiting");
+  });
+  canvas.addEventListener("pointercancel", () => {
+    orbitAction = null;
+    canvas.classList.remove("orbiting");
+  });
+  document.querySelectorAll("[data-view]").forEach((button) => {
+    button.addEventListener("click", () => setView(button.dataset.view));
+  });
+
   function select(id) {
     selectedId = id;
     canvas.querySelectorAll(".case-node").forEach((node) => {
@@ -540,14 +618,17 @@ function initCaseDesigner() {
     document.querySelectorAll(".shape-tool").forEach((button) => {
       button.classList.toggle("selected", button.dataset.add === shape);
     });
+    const width = shape === "circle" ? 52 : 84;
+    const height = shape === "circle" ? 52 : 58;
     const item = {
       id: `case-${Date.now()}-${objects.length}`,
       name: shape === "custom" ? "Custom shape" : `${shape[0].toUpperCase()}${shape.slice(1)} shape`,
       shape,
-      x: 30 + (objects.length % 4) * 12,
-      y: 28 + (objects.length % 4) * 12,
-      width: shape === "circle" ? 52 : 84,
-      height: shape === "circle" ? 52 : 58,
+      x: Math.max(0, (canvas.clientWidth / pxPerMm - width) / 2 + (objects.length % 4) * 10),
+      y: Math.max(0, (canvas.clientHeight / pxPerMm - height) / 2 + (objects.length % 4) * 8),
+      width,
+      height,
+      depth: 16,
       color: "#8fbd83",
       borderColor: "#d3dfcb",
       border: 2,
@@ -570,6 +651,7 @@ function initCaseDesigner() {
     "case-y": ["y", "number"],
     "case-width": ["width", "number"],
     "case-height": ["height", "number"],
+    "case-depth": ["depth", "number"],
     "case-border": ["border", "number"],
     "case-radius": ["radius", "number"],
     "case-outline": ["transparent", "checkbox"],
@@ -591,6 +673,7 @@ function initCaseDesigner() {
       }
       if (property === "border") document.querySelector("#case-border-label").textContent = `${item.border} mm`;
       if (property === "radius") document.querySelector("#case-radius-label").textContent = `${item.radius} mm`;
+      if (property === "depth") document.querySelector("#case-depth-label").textContent = `${item.depth} mm`;
       setSavedIndicator();
       if (property === "name") renderLayers();
       else render();
@@ -622,6 +705,9 @@ function initCaseDesigner() {
 
   function showPreview() {
     const preview = document.querySelector("#preview-canvas");
+    preview.style.setProperty("--case-rot-x", `${rotationX}deg`);
+    preview.style.setProperty("--case-rot-y", `${rotationY}deg`);
+    preview.style.setProperty("--case-zoom", "0.8");
     preview.replaceChildren(...[...canvas.children]
       .filter((child) => child.classList.contains("case-node"))
       .map((child) => {
@@ -635,14 +721,20 @@ function initCaseDesigner() {
   bindCommonActions(
     save,
     () => {
-      download("pispud-case-design.json", { version: 1, units: "mm", objects });
+      download("pispud-case-design.json", {
+        version: 2,
+        units: "mm",
+        camera: { x: rotationX, y: rotationY },
+        objects,
+      });
       toast("Case design exported.");
     },
     showPreview,
+    (delta) => {
+      zoom = delta === 0 ? 1 : clamp(zoom + delta, 0.5, 1.5);
+      setZoom(zoom, 0);
+    },
   );
-  document.querySelector('[data-action="zoom-in"]').addEventListener("click", () => { zoom = Math.min(1.5, zoom + 0.1); });
-  document.querySelector('[data-action="zoom-out"]').addEventListener("click", () => { zoom = Math.max(0.5, zoom - 0.1); });
-  document.querySelector('[data-action="center"]').addEventListener("click", () => { zoom = 1; });
 
   objects.forEach((item, index) => {
     if (!item.id) item.id = `case-legacy-${index}`;
@@ -652,12 +744,14 @@ function initCaseDesigner() {
     item.y = Number.isFinite(item.y) ? item.y : 30;
     item.width = Number.isFinite(item.width) ? item.width : 80;
     item.height = Number.isFinite(item.height) ? item.height : 60;
+    item.depth = Number.isFinite(item.depth) ? item.depth : 16;
     item.color ||= "#8fbd83";
     item.borderColor ||= "#d3dfcb";
     item.border = Number.isFinite(item.border) ? item.border : 2;
     item.radius = Number.isFinite(item.radius) ? item.radius : 12;
     item.transparent = Boolean(item.transparent);
   });
+  updateCamera();
   render();
 }
 
